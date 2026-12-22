@@ -10,11 +10,11 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    theme_color: "#fffbf2",
-    background_color: "#fffbf2",
+    theme_color: TEMA.cores.fundo,
+    background_color: TEMA.cores.fundo,
     icons: [
-      { src: "/icon.png", sizes: "192x192", type: "image/png" },
-      { src: "/icone-app-512.png", sizes: "512x512", type: "image/png" },
+      { src: `/temas/${TEMA.id}/icone-192.png`, sizes: "192x192", type: "image/png" },
+      { src: `/temas/${TEMA.id}/icone-512.png`, sizes: "512x512", type: "image/png" },
     ],
   };
 }

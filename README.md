@@ -6,7 +6,7 @@ Nasceu como o **CHOPP BI** de uma confraternização de fim de ano e foi publica
 
 ## Temas
 
-Escolha o tema com `NEXT_PUBLIC_TEMA` (lido no build). O tema muda o nome do app, os textos e a paleta de cores; o banco e as regras são os mesmos.
+Escolha o tema com `NEXT_PUBLIC_TEMA` (lido no build). O tema muda o nome do app, os textos, a paleta de cores, os ícones e o copo da tela inicial; o banco e as regras são os mesmos.
 
 | `NEXT_PUBLIC_TEMA` | Nome | Para quê | Item principal | Estoque |
 | --- | --- | --- | --- | --- |
@@ -14,7 +14,7 @@ Escolha o tema com `NEXT_PUBLIC_TEMA` (lido no build). O tema muda o nome do app
 | `drinks` | DRINK BI | Bar com bebidas alcoólicas em geral | Dose | Bar |
 | `festa` | FESTA BI | Comemorações em geral (aniversário, formatura, confraternização) | Brinde | Estoque de bebida |
 
-Os textos ficam em [`src/lib/tema.ts`](src/lib/tema.ts) e as cores em [`src/app/globals.css`](src/app/globals.css) (`:root[data-tema="..."]`). Para criar um tema novo, adicione uma entrada em `TEMAS` e uma paleta com o mesmo `id`.
+Os textos ficam em [`src/lib/tema.ts`](src/lib/tema.ts) e as cores em [`src/app/globals.css`](src/app/globals.css) (`:root[data-tema="..."]`). Para criar um tema novo, adicione uma entrada em `TEMAS`, uma paleta com o mesmo `id`, os desenhos em [`src/components/IconesChopp.tsx`](src/components/IconesChopp.tsx) e [`src/components/CopoGrande.tsx`](src/components/CopoGrande.tsx) e o logo em `public/temas/<id>/logo.svg`. Inclua o tema em `scripts/gerar-icones.mjs` e rode `node scripts/gerar-icones.mjs` para criar os ícones do app.
 
 ### Personalizar o evento
 

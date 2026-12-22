@@ -23,7 +23,7 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default async function OpenGraphImage() {
-  const logoBuffer = await readFile(join(process.cwd(), "public", "logo-chopp-bi.png"));
+  const logoBuffer = await readFile(join(process.cwd(), "public", "temas", TEMA.id, "logo.png"));
   const logoDataUri = `data:image/png;base64,${logoBuffer.toString("base64")}`;
 
   return new ImageResponse(
@@ -37,8 +37,8 @@ export default async function OpenGraphImage() {
           alignItems: "center",
           justifyContent: "center",
           gap: 48,
-          backgroundColor: "#fffbf2",
-          backgroundImage: "radial-gradient(ellipse at 22% 50%, #fde7b0 0%, #fffbf2 62%)",
+          backgroundColor: TEMA.cores.fundo,
+          backgroundImage: `radial-gradient(ellipse at 22% 50%, ${TEMA.cores.brilho} 0%, ${TEMA.cores.fundo} 62%)`,
           color: "#1e2a3a",
           padding: 56,
           fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif",
@@ -53,8 +53,8 @@ export default async function OpenGraphImage() {
             height: 320,
             flexShrink: 0,
             borderRadius: 56,
-            backgroundColor: "#fff3d9",
-            border: "3px solid #eedfc0",
+            backgroundColor: TEMA.cores.areia,
+            border: `3px solid ${TEMA.cores.borda}`,
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -92,7 +92,7 @@ export default async function OpenGraphImage() {
               fontSize: 42,
               lineHeight: 1.2,
               fontWeight: 700,
-              color: "#b9520b",
+              color: TEMA.cores.primaria,
             }}
           >
             {horario}

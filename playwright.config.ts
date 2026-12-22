@@ -4,7 +4,8 @@ import path from "node:path";
 import { defineConfig } from "@playwright/test";
 import { generateVAPIDKeys } from "web-push";
 
-const baseURL = "http://127.0.0.1:3199";
+const porta = process.env.E2E_PORT ?? "3199";
+const baseURL = `http://127.0.0.1:${porta}`;
 const vapid = generateVAPIDKeys();
 const dirDados = process.env.CHOPP_E2E_DATA_DIR ?? path.join(tmpdir(), `chopp-bi-e2e-${randomUUID()}`);
 process.env.CHOPP_E2E_DATA_DIR = dirDados;
@@ -19,7 +20,7 @@ export default defineConfig({
     { name: "webkit", use: { browserName: "webkit" } },
   ],
   webServer: {
-    command: "npm run start -- --hostname 127.0.0.1 --port 3199",
+    command: `npm run start -- --hostname 127.0.0.1 --port ${porta}`,
     url: baseURL + "/api/saude",
     env: {
       CHOPP_DATA_DIR: dirDados,

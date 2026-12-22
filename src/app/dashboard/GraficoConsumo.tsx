@@ -37,9 +37,9 @@ function AreaCerveja(props: AreaRevealShapeProps) {
     <>
       <defs>
         <linearGradient id={chopp} x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" stopColor="#ffc750" stopOpacity={0.95} />
-          <stop offset="44%" stopColor="#f2a516" stopOpacity={0.82} />
-          <stop offset="100%" stopColor="#d98216" stopOpacity={0.5} />
+          <stop offset="0%" stopColor="var(--bebida-clara)" stopOpacity={0.95} />
+          <stop offset="44%" stopColor="var(--beer-bright)" stopOpacity={0.82} />
+          <stop offset="100%" stopColor="var(--beer-mid)" stopOpacity={0.5} />
         </linearGradient>
         {CAMADAS.map((camada, c) => (
           <pattern key={c} id={`${id}-bolhas-${c}`} width={camada.largura} height={camada.altura} patternUnits="userSpaceOnUse">

@@ -36,6 +36,7 @@
   --beer-deep: #c2700c;
   --beer-mid: #e8960f;
   --beer-bright: #f2a516;
+  --bebida-clara: #ffd56e;
   --beer-foam-1: #fffdf7;
   --beer-foam-2: #fdf0d2;
 }
@@ -55,6 +56,7 @@
   --beer-deep: #8e1650;
   --beer-mid: #c22d68;
   --beer-bright: #f06a99;
+  --bebida-clara: #fba9c4;
   --beer-foam-1: #fffafc;
   --beer-foam-2: #fbe1ea;
 }
@@ -72,6 +74,7 @@
   --beer-deep: #0f8f82;
   --beer-mid: #14b8a6;
   --beer-bright: #2dd4bf;
+  --bebida-clara: #8ff0e2;
   --beer-foam-1: #fbfaff;
   --beer-foam-2: #e9e3ff;
 }
@@ -914,7 +917,7 @@ h3 {
 }
 
 .telao-cerveja {
-  background: linear-gradient(180deg, #ffd56e 0%, #f6b02a 30%, #e8960f 65%, #c2700c 100%);
+  background: linear-gradient(180deg, var(--bebida-clara) 0%, var(--beer-bright) 30%, var(--beer-mid) 65%, var(--beer-deep) 100%);
 }
 
 .telao-entra {

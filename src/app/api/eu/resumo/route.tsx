@@ -13,7 +13,7 @@ const numero = (valor: number, casas = 0) =>
 
 async function logo(req: Request) {
   try {
-    const resposta = await fetch(new URL("/logo-chopp-bi.png", req.url), { cache: "force-cache" });
+    const resposta = await fetch(new URL(`/temas/${TEMA.id}/logo.png`, req.url), { cache: "force-cache" });
     if (!resposta.ok) return null;
     return `data:image/png;base64,${Buffer.from(await resposta.arrayBuffer()).toString("base64")}`;
   } catch {
@@ -23,7 +23,7 @@ async function logo(req: Request) {
 
 function Numero({ valor, rotulo }: { valor: string; rotulo: string }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "28px 32px", borderRadius: 32, backgroundColor: "#fff3d9", border: "3px solid #eedfc0" }}>
+    <div style={{ display: "flex", flexDirection: "column", flex: 1, padding: "28px 32px", borderRadius: 32, backgroundColor: TEMA.cores.areia, border: `3px solid ${TEMA.cores.borda}` }}>
       <div style={{ display: "flex", fontSize: 88, fontWeight: 800, lineHeight: 1, letterSpacing: -2 }}>{valor}</div>
       <div style={{ display: "flex", marginTop: 10, fontSize: 32, color: "#5b6573" }}>{rotulo}</div>
     </div>
@@ -49,7 +49,7 @@ async function _GET(req: Request) {
     (
       <div style={{
         width: "100%", height: "100%", display: "flex", flexDirection: "column", padding: 72, gap: 36,
-        backgroundColor: "#fffbf2", backgroundImage: "radial-gradient(ellipse at 20% 0%, #fde7b0 0%, #fffbf2 60%)", color: "#1e2a3a",
+        backgroundColor: TEMA.cores.fundo, backgroundImage: `radial-gradient(ellipse at 20% 0%, ${TEMA.cores.brilho} 0%, ${TEMA.cores.fundo} 60%)`, color: "#1e2a3a",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
           {imagemLogo && (
@@ -58,7 +58,7 @@ async function _GET(req: Request) {
           )}
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", fontSize: 60, fontWeight: 800, letterSpacing: -2 }}>{TEMA.nomeApp}</div>
-            <div style={{ display: "flex", fontSize: 32, color: "#b9520b", fontWeight: 700 }}>Resumo da festa · {dataFesta}</div>
+            <div style={{ display: "flex", fontSize: 32, color: TEMA.cores.primaria, fontWeight: 700 }}>Resumo da festa · {dataFesta}</div>
           </div>
         </div>
         <div style={{ display: "flex", flexDirection: "column", marginTop: 24 }}>

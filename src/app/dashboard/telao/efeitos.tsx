@@ -58,7 +58,7 @@ export function TransicaoChopp({ fase, titulo }: { fase: FaseTransicao | null; t
         <Espuma className="-top-[19dvh] h-[8dvh] text-[#fffaf0]" />
         <Espuma lenta className="-top-[16dvh] h-[6dvh] text-[#fdf0d2]" />
         {/* rabo da coluna: some em degradê quando a cerveja passa */}
-        <div className="absolute inset-x-0 -bottom-[18dvh] h-[18dvh] bg-gradient-to-b from-[#c2700c] to-transparent" />
+        <div className="absolute inset-x-0 -bottom-[18dvh] h-[18dvh] bg-gradient-to-b from-[var(--beer-deep)] to-transparent" />
         <div className="telao"><div className="absolute inset-0 text-[2.2em]"><Bolhas /></div></div>
         <div className="telao telao-chopp-titulo absolute inset-0 grid place-content-center justify-items-center gap-[1em] text-tinta">
           <LogoChoppBi className="size-[7em] drop-shadow-[0_0.3em_0.6em_rgba(120,60,0,0.35)]" />

@@ -4,7 +4,7 @@
  * - "drinks": bar com bebidas alcoólicas em geral (doses, drinks, vinho...).
  * - "festa":  comemorações em geral (aniversário, formatura, confraternização).
  *
- * O tema muda apenas textos e cores. Os dados continuam iguais: o tipo de registro
+ * O tema muda apenas textos, cores e ícones. Os dados continuam iguais: o tipo de registro
  * interno "chopp" representa o item principal que desconta do estoque em qualquer tema.
  */
 
@@ -35,6 +35,10 @@ export type Tema = {
   bomRitmo: string;
   /** "Ninguém registrou ___ ainda." */
   registros: string;
+  /** Emojis do telão: um copo, o brinde e o estoque. */
+  emoji: { copo: string; brinde: string; estoque: string };
+  /** Cores em hex para imagens geradas e metadados, que não leem as variáveis do CSS. */
+  cores: { fundo: string; brilho: string; areia: string; borda: string; primaria: string };
 };
 
 export const TEMAS: Record<IdTema, Tema> = {
@@ -55,6 +59,8 @@ export const TEMAS: Record<IdTema, Tema> = {
     duraAteOFim: "Nesse ritmo, o chopp dura até o fim da festa",
     bomRitmo: "Bom ritmo, tem chopp para todo mundo",
     registros: "chopp ou drink",
+    emoji: { copo: "🍺", brinde: "🍻", estoque: "🛢️" },
+    cores: { fundo: "#fffbf2", brilho: "#fde7b0", areia: "#fff3d9", borda: "#eedfc0", primaria: "#b9520b" },
   },
   drinks: {
     id: "drinks",
@@ -73,6 +79,8 @@ export const TEMAS: Record<IdTema, Tema> = {
     duraAteOFim: "Nesse ritmo, o bar aguenta até o fim da festa",
     bomRitmo: "Bom ritmo, tem dose para todo mundo",
     registros: "dose ou drink",
+    emoji: { copo: "🍸", brinde: "🥂", estoque: "🍾" },
+    cores: { fundo: "#fff7f9", brilho: "#fbc6d8", areia: "#fde8ef", borda: "#f1d2de", primaria: "#a3195b" },
   },
   festa: {
     id: "festa",
@@ -91,6 +99,8 @@ export const TEMAS: Record<IdTema, Tema> = {
     duraAteOFim: "Nesse ritmo, a bebida dura até o fim da festa",
     bomRitmo: "Bom ritmo, tem bebida para todo mundo",
     registros: "brinde ou drink",
+    emoji: { copo: "🥂", brinde: "🎉", estoque: "🍾" },
+    cores: { fundo: "#f9f7ff", brilho: "#d9ccff", areia: "#eee9ff", borda: "#ddd4f7", primaria: "#6d28d9" },
   },
 };
 

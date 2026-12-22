@@ -20,6 +20,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(baseUrl),
   title: `${TEMA.nomeApp} — ${TEMA.descricao}`,
   description: descricao,
+  icons: {
+    icon: [
+      { url: `/temas/${TEMA.id}/favicon.ico`, sizes: "16x16 32x32 48x48" },
+      { url: `/temas/${TEMA.id}/icone-192.png`, sizes: "192x192", type: "image/png" },
+    ],
+    apple: { url: `/temas/${TEMA.id}/icone-apple.png`, sizes: "180x180", type: "image/png" },
+  },
   openGraph: {
     title: TEMA.nomeApp,
     description: descricao,
@@ -40,7 +47,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#fffbf2",
+  themeColor: TEMA.cores.fundo,
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",

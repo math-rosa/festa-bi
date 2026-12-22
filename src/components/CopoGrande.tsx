@@ -1,32 +1,62 @@
 import { useId, type CSSProperties } from "react";
 import { COR } from "@/components/IconesChopp";
+import { TEMA } from "@/lib/tema";
 import { cn } from "@/lib/utils";
 
-// Copo pilsner grande da tela inicial: boca larga, laterais arredondadas afinando até um
+// Copo grande da tela inicial: pilsner no tema chopp, copo longo em "drinks" e taça de
+// espumante em "festa". No chopp: boca larga, laterais arredondadas afinando até um
 // pé de vidro grosso, chope com colarinho. O vidro é desenhado num contorno só (sem linha
 // entre o chope e o pé). O nível é uma fração de 0 a 1 e anima por transform.
 
 const L = 160;
 const TOPO_INTERNO = 26;
-const FUNDO_INTERNO = 266;
-const COLARINHO = 34; // altura do colarinho; copo cheio deixa esse espaço abaixo da boca
+// Altura do colarinho; o copo cheio deixa esse espaço abaixo da boca.
+const COLARINHO = TEMA.id === "chopp" ? 34 : 22;
+
+// Contornos por tema. Externo: um único traço, da boca ao pé. Interno: onde fica a bebida,
+// acompanhando o contorno com a parede do vidro.
+const FORMA = {
+  chopp: {
+    fundo: 266,
+    externo:
+      "M24 20Q24 15 29 15H131Q136 15 136 20" +
+      "C141 50 141 122 128 190C122 222 113 240 111 262" +
+      "C110 290 124 300 125 318Q125 332 112 332H48Q35 332 35 318" +
+      "C36 300 50 290 49 262C47 240 38 222 32 190C19 122 19 50 24 20Z",
+    interno:
+      `M29.5 ${TOPO_INTERNO}H130.5` +
+      "C135 56 135 122 123 188C118 214 111 234 106 252C102 262 96 266 88 266H72" +
+      "C64 266 58 262 54 252C49 234 42 214 37 188C25 122 25 56 29.5 26Z",
+    reflexos: ["M36 42C34 100 40 160 48 204", "M126 52C127 96 124 136 118 168", "M58 300C66 296 94 296 102 300"],
+    liquido: ["#e7930f", "#f7b92a", "#fcc93f", "#e28a0c"],
+  },
+  drinks: {
+    fundo: 304,
+    externo: "M22 20Q22 15 27 15H133Q138 15 138 20L127 319Q126 332 113 332H47Q34 332 33 319Z",
+    interno: `M28 ${TOPO_INTERNO}H132L122 296Q121.5 304 113 304H47Q38.5 304 38 296Z`,
+    reflexos: ["M36 44 43 250", "M124 52 119 190", "M54 318H106"],
+    liquido: ["#d63a75", "#f06a99", "#f78db2", "#cc2f6b"],
+  },
+  festa: {
+    fundo: 234,
+    externo:
+      "M34 20Q34 15 39 15H121Q126 15 126 20" +
+      "C132 84 134 150 122 194C113 226 98 238 87 246V300" +
+      "C90 312 128 310 128 323Q128 332 118 332H42Q32 332 32 323" +
+      "C32 310 70 312 73 300V246C62 238 47 226 38 194C26 150 28 84 34 20Z",
+    interno:
+      `M39.5 ${TOPO_INTERNO}H120.5` +
+      "C126 86 128 148 117 190C109 218 94 229 80 234C66 229 51 218 43 190C32 148 34 86 39.5 26Z",
+    reflexos: ["M44 42C39 100 40 152 50 188", "M116 52C119 96 119 136 113 164", "M52 323H108"],
+    liquido: ["#efb52b", "#fbcf4b", "#ffe285", "#ecae24"],
+  },
+}[TEMA.id];
+const { externo: EXTERNO, interno: INTERNO, fundo: FUNDO_INTERNO } = FORMA;
 const ALTURA_UTIL = FUNDO_INTERNO - TOPO_INTERNO - COLARINHO;
+
 // Espaço dos dois lados do copo para os rótulos das linhas, que ficam fora do desenho.
 const MARGEM = 74;
 const ROTULO = { largura: 66, altura: 18 } as const;
-
-// Contorno externo: um único traço, da boca ao pé.
-const EXTERNO =
-  "M24 20Q24 15 29 15H131Q136 15 136 20" +
-  "C141 50 141 122 128 190C122 222 113 240 111 262" +
-  "C110 290 124 300 125 318Q125 332 112 332H48Q35 332 35 318" +
-  "C36 300 50 290 49 262C47 240 38 222 32 190C19 122 19 50 24 20Z";
-
-// Interior (onde fica o chope): acompanha o contorno com a parede do vidro.
-const INTERNO =
-  `M29.5 ${TOPO_INTERNO}H130.5` +
-  "C135 56 135 122 123 188C118 214 111 234 106 252C102 262 96 266 88 266H72" +
-  "C64 266 58 262 54 252C49 234 42 214 37 188C25 122 25 56 29.5 26Z";
 
 // Borda de cima do colarinho: bolhas grandes de espuma.
 const ESPUMA_TOPO =
@@ -79,10 +109,10 @@ export function CopoGrande({
           <path d={EXTERNO} />
         </clipPath>
         <linearGradient id={`${id}-chope`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#e7930f" />
-          <stop offset="0.35" stopColor="#f7b92a" />
-          <stop offset="0.6" stopColor="#fcc93f" />
-          <stop offset="1" stopColor="#e28a0c" />
+          <stop offset="0" stopColor={FORMA.liquido[0]} />
+          <stop offset="0.35" stopColor={FORMA.liquido[1]} />
+          <stop offset="0.6" stopColor={FORMA.liquido[2]} />
+          <stop offset="1" stopColor={FORMA.liquido[3]} />
         </linearGradient>
         <linearGradient id={`${id}-vidro`} x1="0" y1="0" x2="1" y2="0">
           <stop offset="0" stopColor="#dfe7ee" />
@@ -118,6 +148,7 @@ export function CopoGrande({
                   }
                 />
               ))}
+              {TEMA.id === "chopp" ? (
               <g className="copo-grande__espuma">
                 {/* bolhas do topo começam em -COLARINHO e o corpo da espuma desce até o nível do chope */}
                 <path d={`${ESPUMA_TOPO}V${COLARINHO - 10}H0Z`} transform={`translate(0 ${12 - COLARINHO})`} fill="#fffaf0" />
@@ -127,6 +158,15 @@ export function CopoGrande({
                 <rect x="0" y="-4" width={L} height="6" fill="#fde9b8" />
                 <path d={ESPUMA_TOPO} transform={`translate(0 ${12 - COLARINHO})`} stroke="#dcc28a" strokeWidth="2.5" strokeLinecap="round" />
               </g>
+              ) : (
+                /* sem colarinho: só a superfície mais clara e as bolhinhas que estouram */
+                <g className="copo-grande__espuma">
+                  <rect x="-10" y="-3" width={L + 20} height="8" fill={COR.liquidoClaro} />
+                  {[[52, -8, 2.2], [66, -13, 1.6], [80, -7, 2], [94, -14, 1.8], [108, -8, 2.2], [73, -18, 1.3], [101, -19, 1.2]].map(([x, y, r], i) => (
+                    <circle key={i} cx={x} cy={y} r={r} fill={FORMA.liquido[1]} opacity="0.75" />
+                  ))}
+                </g>
+              )}
             </>
           )}
         </g>
@@ -137,9 +177,9 @@ export function CopoGrande({
         {GOTAS.map(([x, y, r], i) => (
           <circle key={i} cx={x} cy={y} r={r} fill="#ffffff" opacity="0.55" />
         ))}
-        <path d="M36 42C34 100 40 160 48 204" stroke="#ffffff" strokeWidth="5" strokeLinecap="round" opacity="0.6" />
-        <path d="M126 52C127 96 124 136 118 168" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity="0.5" />
-        <path d="M58 300C66 296 94 296 102 300" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
+        <path d={FORMA.reflexos[0]} stroke="#ffffff" strokeWidth="5" strokeLinecap="round" opacity="0.6" />
+        <path d={FORMA.reflexos[1]} stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity="0.5" />
+        <path d={FORMA.reflexos[2]} stroke="#ffffff" strokeWidth="4" strokeLinecap="round" opacity="0.7" />
       </g>
 
       {/* contorno único */}

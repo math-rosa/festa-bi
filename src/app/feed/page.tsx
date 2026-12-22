@@ -1,12 +1,12 @@
 "use client";
 
 import { TEMA } from "@/lib/tema";
-import { ArrowUp, Beer, Camera, CircleAlert, Gauge, MessageSquare, Repeat2, Send, SmilePlus, Trash2, Trophy, X } from "lucide-react";
+import { ArrowUp, Camera, CircleAlert, Gauge, MessageSquare, Repeat2, Send, SmilePlus, Trash2, Trophy, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { BarraInferior } from "@/components/BarraInferior";
 import { AvisoRetrospectiva } from "@/components/AvisoRetrospectiva";
-import { IconeCopos, LogoChoppBi } from "@/components/IconesChopp";
+import { IconeBebida, IconeCopos, LogoChoppBi } from "@/components/IconesChopp";
 import { IconeReacao } from "@/components/IconesReacoes";
 import { LinkPerfil } from "@/components/LinkPerfil";
 import { NavegacaoEvento } from "@/components/NavegacaoEvento";
@@ -514,7 +514,7 @@ export default function FeedPage() {
 }
 
 
-const ICONES_EVENTO = { primeiro: Beer, estoque: Gauge, "virada-time": Repeat2, podio: Trophy } as const;
+const ICONES_EVENTO = { primeiro: IconeBebida, estoque: Gauge, "virada-time": Repeat2, podio: Trophy } as const;
 
 /** Narração automática da festa (primeiro copo, marcos do barril e viradas no ranking). */
 function CardEventoFeed({ evento }: { evento: EventoFeed }) {

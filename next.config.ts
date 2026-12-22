@@ -1,10 +1,21 @@
 import type { NextConfig } from "next";
+import { TEMA } from "./src/lib/tema";
 
 const nextConfig: NextConfig = {
   /* config options here */
   devIndicators: false,
   cacheComponents: true,
   partialPrefetching: true,
+  // A imagem de compartilhamento lê o logo do tema em tempo de execução.
+  outputFileTracingIncludes: { "/opengraph-image": ["./public/temas/**/*.png"] },
+  // Endereços fixos (service worker e navegadores) apontam para os ícones do tema.
+  async rewrites() {
+    const tema = `/temas/${TEMA.id}`;
+    return [
+      { source: "/icon.png", destination: `${tema}/icone-192.png` },
+      { source: "/favicon.ico", destination: `${tema}/favicon.ico` },
+    ];
+  },
   // Endereços antigos: redirecionam para a página inicial.
   async redirects() {
     return [

@@ -460,7 +460,7 @@ function Letreiro({ itens }: { itens: ItemAoVivo[] }) {
           <time dateTime={item.criadoEm} className="text-[0.85em] text-white/60 tabular-nums">{hora(item.criadoEm)}</time>
         </li>
       )) : (
-        <li className="pr-[4em] whitespace-nowrap">Registre seu copo e poste fotos no feed: tudo aparece aqui na TV! 🍻</li>
+        <li className="pr-[4em] whitespace-nowrap">Registre seu copo e poste fotos no feed: tudo aparece aqui na TV! {TEMA.emoji.brinde}</li>
       )}
     </ul>
   );

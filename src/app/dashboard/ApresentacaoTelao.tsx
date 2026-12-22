@@ -262,7 +262,7 @@ function useFotosTelao(ativa: boolean) {
   return { ...feed, carregando };
 }
 
-const ICONE_EVENTO: Record<EventoFeed["tipo"], string> = { primeiro: "🚀", podio: "🏆", "virada-time": "🔥", estoque: "🛢️" };
+const ICONE_EVENTO: Record<EventoFeed["tipo"], string> = { primeiro: "🚀", podio: "🏆", "virada-time": "🔥", estoque: TEMA.emoji.estoque };
 const ICONE_RECADO: Record<string, string> = { agua: "💧", drink: "🍹", foto: "📸" };
 
 /** Junta viradas, marcos, copos e recados numa linha do tempo, do mais recente para o mais antigo. */
@@ -270,7 +270,7 @@ function montarAoVivo(copos: Dashboard["feed"], recados: ItemFeed[], eventos: Ev
   const itens: ItemAoVivo[] = [
     ...eventos.map((e) => ({ id: `evento-${e.id}`, icone: ICONE_EVENTO[e.tipo] ?? "📣", texto: e.texto, criadoEm: e.criadoEm, destaque: true })),
     ...copos.map((c) => ({
-      id: `copo-${c.id}`, icone: "🍺", nome: c.nome, foto: c.foto, criadoEm: c.criadoEm,
+      id: `copo-${c.id}`, icone: TEMA.emoji.copo, nome: c.nome, foto: c.foto, criadoEm: c.criadoEm,
       texto: `${c.nome} pegou o ${num(c.n)}º copo`,
     })),
     ...recados.flatMap((r) => {
@@ -441,7 +441,7 @@ function AvisoNovoCopo({ feed }: { feed: Dashboard["feed"] }) {
       className="telao-aviso fixed right-[1.4em] bottom-[4.4em] z-[70] flex max-w-[24em] text-[1.25em] items-center gap-[0.9em] overflow-hidden rounded-[1.2em] border-2 border-cerveja bg-card p-[0.8em] pr-[1.4em] shadow-[0_1em_2.5em_-0.6em_rgba(90,45,0,0.45)]">
       <AvatarPessoa foto={aviso.foto} nome={aviso.nome} className="size-[4em] ring-[0.2em] ring-cerveja" classNameIniciais="bg-secondary text-[1.2em] font-bold text-foreground" />
       <div className="min-w-0">
-        <p className="text-[1em] font-semibold text-primary">Saúde! 🍻</p>
+        <p className="text-[1em] font-semibold text-primary">Saúde! {TEMA.emoji.brinde}</p>
         <p className="truncate font-display text-[1.5em] leading-tight font-bold">{aviso.nome}</p>
         <p className="text-[1.05em] text-muted-foreground">pegou o {num(aviso.n)}º copo{aviso.area ? ` · ${aviso.area}` : ""}</p>
       </div>

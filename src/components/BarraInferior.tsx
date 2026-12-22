@@ -1,6 +1,7 @@
 "use client";
 
-import { BarChart3, Beer, Clapperboard, Flame, House, Images, Trophy } from "lucide-react";
+import { BarChart3, Clapperboard, Flame, House, Images, Trophy } from "lucide-react";
+import { IconeBebida } from "@/components/IconesChopp";
 import Link from "next/link";
 import type { ComponentType } from "react";
 import { useToken } from "@/lib/cliente";
@@ -92,7 +93,7 @@ export function BarraInferior({ atual }: { atual: AbaInferior }) {
           className="barra-inferior__hero-link -mt-5 flex min-h-12 min-w-0 flex-col items-center justify-end gap-1 rounded-xl px-1 py-1 text-[11px] leading-tight touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span aria-hidden="true" className="barra-inferior__fab">
-            <Beer className="size-[22px] shrink-0" strokeWidth={2.25} />
+            <IconeBebida className="size-[22px] shrink-0" strokeWidth={2.25} />
           </span>
           <span
             className={cn(

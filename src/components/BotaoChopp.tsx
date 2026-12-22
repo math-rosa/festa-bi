@@ -54,7 +54,7 @@ function CamadaLiquida({
           >
             <path
               d="M0 14 Q25 4 50 14 T100 14 T150 14 T200 14 T250 14 T300 14 Q325 4 350 14 T400 14 T450 14 T500 14 T550 14 T600 14 V24 H0 Z"
-              fill="#fef3c7"
+              fill="var(--beer-foam-2)"
             />
           </svg>
           <svg
@@ -64,7 +64,7 @@ function CamadaLiquida({
           >
             <path
               d="M0 12 Q30 2 60 12 T120 12 T180 12 T240 12 T300 12 Q330 2 360 12 T420 12 T480 12 T540 12 T600 12 V24 H0 Z"
-              fill="#fffbeb"
+              fill="var(--beer-foam-1)"
             />
           </svg>
         </span>

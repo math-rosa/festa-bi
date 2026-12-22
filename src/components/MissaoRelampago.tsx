@@ -82,7 +82,7 @@ export function MissaoRelampago() {
   return (
     <aside
       aria-label="Missão relâmpago"
-      className="sticky top-0 z-40 border-b border-cerveja/60 bg-[#fff1cc] px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-foreground shadow-sm"
+      className="sticky top-0 z-40 border-b border-cerveja/60 bg-areia px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-foreground shadow-sm"
     >
       <div className="mx-auto flex max-w-[1280px] items-center gap-3">
         <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-cerveja text-foreground">

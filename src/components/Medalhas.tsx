@@ -1,8 +1,9 @@
-import { Beer, Droplets, Rocket, Star, Users } from "lucide-react";
+import { Droplets, Rocket, Star, Users } from "lucide-react";
+import { IconeBebida } from "@/components/IconesChopp";
 import { descricaoMedalha, MEDALHAS, type MedalhaId } from "@/lib/medalhas";
 import { cn } from "@/lib/utils";
 
-const ICONES = { pioneiro: Rocket, hidratado: Droplets, influencer: Star, timeCompleto: Users, saideira: Beer } as const;
+const ICONES = { pioneiro: Rocket, hidratado: Droplets, influencer: Star, timeCompleto: Users, saideira: IconeBebida } as const;
 
 /** Ícones compactos das medalhas, ao lado do nome no ranking. */
 export function MedalhasCompactas({ medalhas, className }: { medalhas?: MedalhaId[]; className?: string }) {

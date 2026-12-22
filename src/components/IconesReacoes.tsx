@@ -1,4 +1,5 @@
-import { COR, IconeCoroa, IconeSino, Svg } from "@/components/IconesChopp";
+import { Brinde, COR, CopoTema, IconeCoroa, IconeSino, Svg } from "@/components/IconesChopp";
+import { TEMA } from "@/lib/tema";
 import type { TipoReacao } from "@/lib/types";
 
 const traco = {
@@ -9,6 +10,7 @@ const traco = {
 } as const;
 
 function Saude({ className }: { className?: string }) {
+  if (TEMA.id !== "chopp") return <Svg className={className}><Brinde /></Svg>;
   return (
     <Svg className={className}>
       <g transform="rotate(-14 10 18)">
@@ -27,6 +29,16 @@ function Saude({ className }: { className?: string }) {
 }
 
 function Gelada({ className }: { className?: string }) {
+  if (TEMA.id !== "chopp") {
+    return (
+      <Svg className={className}>
+        <g transform="translate(-3.5 4.5) scale(0.84)"><CopoTema espessura={2.3} /></g>
+        <g stroke="#0e7490" strokeWidth="1.8" strokeLinecap="round">
+          <path d="M25.5 3.5v9M21.6 5.75l7.8 4.5M21.6 10.25l7.8-4.5" />
+        </g>
+      </Svg>
+    );
+  }
   return (
     <Svg className={className}>
       <path d="M6.6 12h11.8v12a3 3 0 0 1-3 3H9.6a3 3 0 0 1-3-3V12Z" fill={COR.ouro} />

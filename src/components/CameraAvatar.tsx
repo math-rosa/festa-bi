@@ -213,7 +213,7 @@ export function CameraAvatar({ aoConfirmar, aoFechar }: { aoConfirmar: (foto: Fo
             <img
               src={foto.previa}
               alt="Prévia da foto do perfil"
-              className="aspect-square w-[min(76vw,56vh)] rounded-full object-cover ring-4 ring-[#f2a516]"
+              className="aspect-square w-[min(76vw,56vh)] rounded-full object-cover ring-4 ring-cerveja"
             />
           </div>
         )}
@@ -223,7 +223,7 @@ export function CameraAvatar({ aoConfirmar, aoFechar }: { aoConfirmar: (foto: Fo
             {/* Escurece tudo fora do círculo; a borda tracejada mostra o recorte. */}
             <div
               ref={circulo}
-              className="aspect-square w-[min(76vw,56vh)] rounded-full border-[3px] border-dashed border-[#f2a516] shadow-[0_0_0_200vmax_rgba(16,22,31,0.68)]"
+              className="aspect-square w-[min(76vw,56vh)] rounded-full border-[3px] border-dashed border-cerveja shadow-[0_0_0_200vmax_rgba(16,22,31,0.68)]"
             />
             {estado === "abrindo" && (
               <span role="status" className="absolute inline-flex items-center gap-2 text-sm">
@@ -236,8 +236,8 @@ export function CameraAvatar({ aoConfirmar, aoFechar }: { aoConfirmar: (foto: Fo
         {estado === "sem-camera" && (
           <div className="absolute inset-0 grid place-items-center px-6 text-center">
             <div className="space-y-3">
-              <div className="mx-auto grid aspect-square w-40 place-items-center rounded-full border-[3px] border-dashed border-[#f2a516]/70">
-                <Camera className="size-10 text-[#f2a516]" aria-hidden="true" />
+              <div className="mx-auto grid aspect-square w-40 place-items-center rounded-full border-[3px] border-dashed border-cerveja/70">
+                <Camera className="size-10 text-cerveja" aria-hidden="true" />
               </div>
               <p className="text-sm text-[#fffbf2]/85">{erro || "Este navegador não abre a câmera aqui."}</p>
             </div>
@@ -268,9 +268,9 @@ export function CameraAvatar({ aoConfirmar, aoFechar }: { aoConfirmar: (foto: Fo
               onClick={() => void capturar()}
               disabled={estado !== "ao-vivo"}
               aria-label="Tirar foto"
-              className="grid size-20 place-items-center rounded-full border-4 border-[#fffbf2] transition-transform outline-none focus-visible:ring-4 focus-visible:ring-[#f2a516] active:scale-95 disabled:opacity-50"
+              className="grid size-20 place-items-center rounded-full border-4 border-[#fffbf2] transition-transform outline-none focus-visible:ring-4 focus-visible:ring-cerveja active:scale-95 disabled:opacity-50"
             >
-              <span className="size-[60px] rounded-full bg-[#f2a516]" />
+              <span className="size-[60px] rounded-full bg-cerveja" />
             </button>
           </div>
         )}
