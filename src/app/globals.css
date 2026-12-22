@@ -1,0 +1,1061 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* O tema é sempre claro: as variantes dark: dos componentes shadcn só valem com a
+   classe .dark explícita, que o app não usa (não seguem o modo escuro do aparelho). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Lager de praia: branco quente, areia, dourado de chope e tinta azul-marinho. */
+  --background: #fffbf2;
+  --foreground: #1e2a3a;
+  --card: #ffffff;
+  --card-foreground: var(--foreground);
+  --popover: var(--card);
+  --popover-foreground: var(--foreground);
+  --secondary: #fff3d9;
+  --secondary-foreground: var(--foreground);
+  --muted: var(--secondary);
+  --muted-foreground: #6e5b3e;
+  --accent: var(--secondary);
+  --accent-foreground: var(--foreground);
+  --primary: #b9520b;
+  --primary-foreground: #ffffff;
+  --ring: var(--primary);
+  --border: #eedfc0;
+  --input: #9a8560;
+  --chart-1: #e8960f;
+  --destructive: #b91c1c;
+  --destructive-foreground: #fff;
+  --success: #15803d;
+  --error: #b91c1c;
+  --radius: 0.75rem;
+  --tinta: #1e2a3a;
+  --tinta-suave: #2c3c52;
+  --areia: #fff3d9;
+  --beer-deep: #c2700c;
+  --beer-mid: #e8960f;
+  --beer-bright: #f2a516;
+  --beer-foam-1: #fffdf7;
+  --beer-foam-2: #fdf0d2;
+}
+
+/* Paletas por tema (NEXT_PUBLIC_TEMA). Os tokens --beer-* seguem o nome original, mas
+   representam a "bebida" principal do tema: o líquido do botão, barras e destaques. */
+:root[data-tema="drinks"] {
+  /* Bar à noite: vinho, framboesa e rosé. */
+  --background: #fff7f9;
+  --secondary: #fde8ef;
+  --muted-foreground: #6e3e52;
+  --primary: #a3195b;
+  --border: #f1d2de;
+  --input: #9a6078;
+  --chart-1: #c22d68;
+  --areia: #fde8ef;
+  --beer-deep: #8e1650;
+  --beer-mid: #c22d68;
+  --beer-bright: #f06a99;
+  --beer-foam-1: #fffafc;
+  --beer-foam-2: #fbe1ea;
+}
+
+:root[data-tema="festa"] {
+  /* Confete: violeta, turquesa e lilás. */
+  --background: #f9f7ff;
+  --secondary: #eee9ff;
+  --muted-foreground: #4f4470;
+  --primary: #6d28d9;
+  --border: #ddd4f7;
+  --input: #7a6ca3;
+  --chart-1: #14b8a6;
+  --areia: #eee9ff;
+  --beer-deep: #0f8f82;
+  --beer-mid: #14b8a6;
+  --beer-bright: #2dd4bf;
+  --beer-foam-1: #fbfaff;
+  --beer-foam-2: #e9e3ff;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-chart-1: var(--chart-1);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-error: var(--error);
+  --radius-md: 0.5rem;
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 0.25rem);
+  --color-painel: var(--card);
+  --color-borda: var(--border);
+  --color-suave: var(--muted-foreground);
+  --color-cerveja: var(--beer-bright);
+  --color-espuma: var(--beer-foam-2);
+  --color-tinta: var(--tinta);
+  --color-areia: var(--areia);
+  --font-display: var(--font-bricolage);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+html {
+  color-scheme: light;
+  scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-bricolage), var(--font-geist-sans), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+@layer components {
+/* Barra fixa inferior mobile (safe-area + indicador Material 3 + FAB circular) */
+.barra-inferior {
+  padding-bottom: max(0.5rem, env(safe-area-inset-bottom, 0px));
+  padding-left: max(0.375rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.375rem, env(safe-area-inset-right, 0px));
+}
+
+.barra-inferior__aba[aria-current="page"] .barra-inferior__pill {
+  background: color-mix(in oklab, var(--beer-bright) 26%, transparent);
+  color: var(--tinta);
+}
+
+.barra-inferior__fab {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 9999px;
+  background: var(--beer-bright);
+  color: var(--tinta);
+  box-shadow:
+    0 0 0 4px var(--card),
+    0 8px 18px -6px rgba(194, 112, 12, 0.45);
+}
+
+.barra-inferior__hero-link[aria-current="page"] .barra-inferior__fab {
+  box-shadow:
+    0 0 0 3px var(--card),
+    0 0 0 5px var(--tinta),
+    0 8px 20px -6px rgba(194, 112, 12, 0.5);
+}
+
+/* Controle segmentado deslizante com CSS Anchor Positioning */
+.segmented-track {
+  position: relative;
+  isolation: isolate;
+  anchor-scope: --seg-active;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+  padding: 0.25rem;
+  gap: 0.25rem;
+}
+
+.segmented-track::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 9999px;
+  background: var(--tinta);
+  box-shadow: 0 2px 6px rgba(30, 42, 58, 0.25);
+  position-anchor: --seg-active;
+  inset-block-start: anchor(top);
+  inset-block-end: anchor(bottom);
+  inset-inline-start: anchor(self-start);
+  inset-inline-end: anchor(self-end);
+}
+
+.segmented-item {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  font-weight: 500;
+  white-space: nowrap;
+  touch-action: manipulation;
+  background: transparent;
+}
+
+.segmented-item:is([aria-pressed="true"], [aria-selected="true"], [data-active]) {
+  anchor-name: --seg-active;
+}
+
+@supports not (position-anchor: --seg-active) {
+  .segmented-track::before {
+    content: none;
+  }
+
+  .segmented-item:is([aria-pressed="true"], [aria-selected="true"], [data-active]) {
+    background: var(--tinta);
+    box-shadow: 0 2px 6px rgba(30, 42, 58, 0.25);
+  }
+
+  @media (forced-colors: active) {
+    .segmented-item:is([aria-pressed="true"], [aria-selected="true"], [data-active]) {
+      background: Highlight;
+      color: HighlightText;
+      border: 2px solid Highlight;
+      box-shadow: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .barra-inferior__pill {
+    transition:
+      background-color 180ms ease,
+      color 180ms ease,
+      transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .barra-inferior__aba:active .barra-inferior__pill {
+    transform: scale(0.92);
+  }
+
+  .barra-inferior__fab {
+    transition:
+      transform 140ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 180ms ease;
+  }
+
+  .barra-inferior__hero-link:active .barra-inferior__fab {
+    transform: scale(0.93);
+  }
+
+  .segmented-track::before {
+    transition: inset 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .segmented-item {
+    transition: color 180ms ease, transform 120ms ease;
+  }
+
+  .segmented-item:active {
+    transform: scale(0.97);
+  }
+
+  .reacao-pop {
+    animation: chopp-reacao-pop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (forced-colors: active) {
+  .barra-inferior__aba[aria-current="page"] .barra-inferior__pill {
+    background: Highlight;
+    color: HighlightText;
+    border: 1.5px solid Highlight;
+  }
+
+  .barra-inferior__fab {
+    background: Highlight;
+    color: HighlightText;
+    border: 2px solid ButtonText;
+    box-shadow: none;
+  }
+
+  .nav-evento-item[aria-current="page"] {
+    background: Highlight;
+    color: HighlightText;
+    border: 1.5px solid Highlight;
+  }
+
+  .segmented-track::before {
+    background: Highlight;
+    border: 2px solid Highlight;
+    box-shadow: none;
+  }
+}
+
+@keyframes chopp-reacao-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.14); }
+  100% { transform: scale(1); }
+}
+
+/* Botão animado de chopp (CHOPP BI) */
+.btn-chopp {
+  --fill-y: 74%;
+  --beer-duration: 620ms;
+  --beer-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --foam-scale: 1;
+
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  min-height: 54px;
+  padding: 0.625rem 0.9rem 0.625rem 1.05rem;
+  border: 1.5px solid var(--tinta);
+  border-radius: 0.875rem;
+  background: linear-gradient(180deg, var(--tinta-suave) 0%, var(--tinta) 100%);
+  color: #fffbf2;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  overflow: hidden;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  box-shadow:
+    0 10px 22px -14px rgba(30, 42, 58, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+  transition:
+    border-color 220ms ease,
+    box-shadow 220ms ease,
+    color 180ms ease;
+}
+
+.btn-chopp--compact {
+  min-height: 44px;
+  padding: 0.5rem 0.85rem 0.5rem 0.95rem;
+  font-size: 0.9375rem;
+}
+
+.btn-chopp[data-ready="true"] {
+  --fill-y: 64%;
+  border-color: var(--tinta);
+}
+
+.btn-chopp:disabled,
+.btn-chopp[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.btn-chopp[data-state="pouring"],
+.btn-chopp[data-state="done"] {
+  opacity: 1;
+  cursor: default;
+}
+
+.btn-chopp::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    rgba(255, 255, 255, 0.12) 0%,
+    rgba(255, 255, 255, 0.02) 24%,
+    transparent 42%,
+    transparent 74%,
+    rgba(255, 255, 255, 0.06) 90%,
+    transparent 100%
+  );
+}
+
+.btn-chopp::after {
+  content: "";
+  position: absolute;
+  inset: -20% auto -20% -35%;
+  width: 34%;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-140%) skewX(-22deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 251, 235, 0.12) 25%,
+    rgba(255, 255, 255, 0.42) 50%,
+    rgba(255, 251, 235, 0.12) 75%,
+    transparent 100%
+  );
+}
+
+.btn-chopp__condensation {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  opacity: 0.45;
+  background-image:
+    radial-gradient(circle at 12% 28%, rgba(255, 255, 255, 0.5) 1px, transparent 1.8px),
+    radial-gradient(circle at 26% 72%, rgba(255, 255, 255, 0.35) 1.2px, transparent 2px),
+    radial-gradient(circle at 48% 22%, rgba(255, 255, 255, 0.4) 1px, transparent 1.7px),
+    radial-gradient(circle at 63% 66%, rgba(255, 255, 255, 0.42) 1.3px, transparent 2.1px),
+    radial-gradient(circle at 80% 25%, rgba(255, 255, 255, 0.38) 1px, transparent 1.8px),
+    radial-gradient(circle at 90% 76%, rgba(255, 255, 255, 0.45) 1.1px, transparent 2px);
+  transition: opacity 250ms ease;
+}
+
+.btn-chopp__beer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 120%;
+  z-index: 1;
+  pointer-events: none;
+  transform: translateY(var(--fill-y));
+}
+
+.btn-chopp__body {
+  position: absolute;
+  inset: 13px 0 0 0;
+  background: linear-gradient(180deg, var(--beer-bright) 0%, var(--beer-mid) 40%, var(--beer-deep) 100%);
+  overflow: hidden;
+}
+
+.btn-chopp__foam-wrap {
+  position: absolute;
+  top: 0;
+  left: -10%;
+  width: 120%;
+  height: 22px;
+  transform-origin: bottom center;
+  transform: scaleY(var(--foam-scale));
+  pointer-events: none;
+}
+
+.btn-chopp__foam-wave {
+  position: absolute;
+  left: 0;
+  width: 200%;
+  height: 100%;
+}
+
+.btn-chopp__foam-wave--back {
+  top: 0;
+  opacity: 0.86;
+}
+
+.btn-chopp__foam-wave--front {
+  top: 3px;
+  filter: drop-shadow(0 2px 2px rgba(180, 83, 9, 0.25));
+}
+
+.btn-chopp__bubbles {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  opacity: 0.55;
+  transition: opacity 220ms ease;
+}
+
+.btn-chopp__bubble {
+  position: absolute;
+  bottom: -10px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(255, 255, 255, 0.9),
+    rgba(255, 251, 235, 0.35) 60%,
+    transparent 100%
+  );
+  opacity: 0;
+}
+
+.btn-chopp__fizz-burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+}
+
+.btn-chopp__fizz-dot {
+  position: absolute;
+  bottom: 6px;
+  width: var(--s, 3px);
+  height: var(--s, 3px);
+  border-radius: 50%;
+  background: rgba(255, 251, 235, 0.94);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.55);
+  opacity: 0;
+}
+
+.btn-chopp__content {
+  position: relative;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+  color: #fffbf2;
+  transition: color 180ms ease;
+}
+
+.btn-chopp__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--beer-bright);
+  transition: color 180ms ease;
+}
+
+.btn-chopp__label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 2px rgba(15, 23, 34, 0.6);
+}
+
+.btn-chopp__badge {
+  position: relative;
+  z-index: 5;
+  flex-shrink: 0;
+  min-width: 2.2rem;
+  height: 1.95rem;
+  padding: 0 0.55rem;
+  border-radius: 0.55rem;
+  background: rgba(30, 42, 58, 0.88);
+  border: 1px solid rgba(255, 243, 217, 0.3);
+  color: #fff3d9;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+}
+
+.btn-chopp[data-state="pouring"],
+.btn-chopp[data-state="done"],
+.btn-chopp:not(:disabled):active {
+  --fill-y: 0%;
+  --beer-duration: 500ms;
+  --foam-scale: 1.32;
+  border-color: var(--beer-bright);
+  box-shadow:
+    0 12px 26px -12px rgba(194, 112, 12, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+
+.btn-chopp[data-state="done"] {
+  --foam-scale: 1.16;
+  border-color: var(--beer-deep);
+  box-shadow:
+    0 0 0 3px rgba(242, 165, 22, 0.3),
+    0 14px 30px -12px rgba(194, 112, 12, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.btn-chopp[data-state="pouring"] .btn-chopp__content,
+.btn-chopp[data-state="done"] .btn-chopp__content,
+.btn-chopp:not(:disabled):active .btn-chopp__content,
+.btn-chopp[data-state="pouring"] .btn-chopp__icon,
+.btn-chopp[data-state="done"] .btn-chopp__icon,
+.btn-chopp:not(:disabled):active .btn-chopp__icon {
+  color: var(--tinta);
+}
+
+.btn-chopp[data-state="pouring"] .btn-chopp__label,
+.btn-chopp[data-state="done"] .btn-chopp__label,
+.btn-chopp:not(:disabled):active .btn-chopp__label {
+  text-shadow: none;
+}
+
+.btn-chopp[data-state="draining"] {
+  --fill-y: 74%;
+  --beer-duration: 780ms;
+  --beer-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --foam-scale: 1;
+}
+
+.btn-chopp:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .btn-chopp:not(:disabled):hover {
+    --fill-y: 48%;
+    border-color: rgba(245, 184, 46, 0.85);
+    box-shadow:
+      0 16px 32px -14px rgba(245, 184, 46, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  .btn-chopp:not(:disabled):hover .btn-chopp__bubbles {
+    opacity: 1;
+  }
+
+  .btn-chopp:not(:disabled):hover .btn-chopp__condensation {
+    opacity: 0.78;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .btn-chopp {
+    transition:
+      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 220ms ease,
+      box-shadow 220ms ease,
+      color 180ms ease;
+  }
+
+  .btn-chopp__beer {
+    transition: transform var(--beer-duration) var(--beer-ease);
+    will-change: transform;
+  }
+
+  .btn-chopp__foam-wrap {
+    transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-chopp__icon {
+    transition: color 180ms ease, transform 200ms ease;
+  }
+
+  @media (hover: hover) {
+    .btn-chopp:not(:disabled):hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-chopp:not(:disabled):hover .btn-chopp__icon {
+      transform: rotate(-8deg) scale(1.06);
+    }
+  }
+
+  .btn-chopp:not(:disabled):active {
+    transform: scale(0.985);
+  }
+
+  /* Ondas e bolhas rodam apenas durante interação ou envio (WCAG 2.2.2) */
+  .btn-chopp:not(:disabled):is(:hover, :focus-visible, :active) .btn-chopp__foam-wave--back,
+  .btn-chopp[data-state="pouring"] .btn-chopp__foam-wave--back,
+  .btn-chopp[data-state="done"] .btn-chopp__foam-wave--back {
+    animation: chopp-foam-left 5.2s linear infinite;
+  }
+
+  .btn-chopp:not(:disabled):is(:hover, :focus-visible, :active) .btn-chopp__foam-wave--front,
+  .btn-chopp[data-state="pouring"] .btn-chopp__foam-wave--front,
+  .btn-chopp[data-state="done"] .btn-chopp__foam-wave--front {
+    animation: chopp-foam-right 3.8s linear infinite;
+  }
+
+  .btn-chopp:not(:disabled):is(:hover, :focus-visible, :active) .btn-chopp__bubble,
+  .btn-chopp[data-state="pouring"] .btn-chopp__bubble,
+  .btn-chopp[data-state="done"] .btn-chopp__bubble {
+    animation: chopp-bubble-rise var(--dur, 2.8s) ease-in infinite;
+    animation-delay: var(--delay, 0s);
+  }
+
+  .btn-chopp[data-state="done"] .btn-chopp__beer {
+    animation: chopp-beer-settle 660ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-chopp[data-state="done"] .btn-chopp__foam-wrap {
+    animation: chopp-foam-collar 740ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  .btn-chopp[data-state="done"] .btn-chopp__fizz-burst {
+    opacity: 1;
+  }
+
+  .btn-chopp[data-state="done"] .btn-chopp__fizz-dot {
+    animation: chopp-fizz-pop var(--fd, 680ms) cubic-bezier(0.16, 1, 0.3, 1) var(--fdelay, 0ms) forwards;
+  }
+
+  .btn-chopp[data-state="done"]::after {
+    animation: chopp-glass-sheen 740ms cubic-bezier(0.22, 1, 0.36, 1) 70ms forwards;
+  }
+
+  .btn-chopp[data-state="done"] .btn-chopp__label {
+    animation: chopp-label-confirm 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .btn-chopp__badge.is-bumped {
+    animation: chopp-badge-pulse 520ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (forced-colors: active) {
+  .btn-chopp {
+    background: ButtonFace;
+    color: ButtonText;
+    border: 2px solid ButtonText;
+    box-shadow: none;
+  }
+
+  .btn-chopp__beer,
+  .btn-chopp__condensation,
+  .btn-chopp::before,
+  .btn-chopp::after {
+    display: none;
+  }
+
+  .btn-chopp__content,
+  .btn-chopp__icon,
+  .btn-chopp[data-state="pouring"] .btn-chopp__content,
+  .btn-chopp[data-state="done"] .btn-chopp__content {
+    color: ButtonText;
+    text-shadow: none;
+  }
+
+  .btn-chopp__badge {
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid ButtonText;
+  }
+
+  .btn-chopp:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 3px;
+  }
+}
+}
+
+@keyframes chopp-foam-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes chopp-foam-right {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes chopp-bubble-rise {
+  0% {
+    transform: translateY(0) translateX(0) scale(0.75);
+    opacity: 0;
+  }
+  18% {
+    opacity: var(--op, 0.75);
+  }
+  65% {
+    transform: translateY(-48px) translateX(var(--drift, 4px)) scale(1);
+    opacity: var(--op, 0.75);
+  }
+  100% {
+    transform: translateY(-82px) translateX(calc(var(--drift, 4px) * -0.5)) scale(0.5);
+    opacity: 0;
+  }
+}
+
+@keyframes chopp-beer-settle {
+  0% { transform: translateY(0); }
+  28% { transform: translateY(3.5%); }
+  55% { transform: translateY(-1.5%); }
+  78% { transform: translateY(0.8%); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes chopp-foam-collar {
+  0% { transform: scaleY(1.32); }
+  32% { transform: scaleY(1.52); }
+  62% { transform: scaleY(1.1); }
+  82% { transform: scaleY(1.2); }
+  100% { transform: scaleY(1.16); }
+}
+
+@keyframes chopp-fizz-pop {
+  0% {
+    transform: translateY(0) translateX(0) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translateY(-68px) translateX(var(--fx, 4px)) scale(1.15);
+    opacity: 0;
+  }
+}
+
+@keyframes chopp-glass-sheen {
+  0% {
+    opacity: 0;
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(480%) skewX(-22deg);
+  }
+}
+
+@keyframes chopp-badge-pulse {
+  0% { transform: scale(1); }
+  35% {
+    transform: scale(1.2);
+    box-shadow: 0 0 0 5px rgba(245, 184, 46, 0.28);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(245, 184, 46, 0);
+  }
+}
+
+@keyframes chopp-label-confirm {
+  0% {
+    opacity: 0.45;
+    transform: translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Copo grande da tela inicial (Esperado × Real) */
+.copo-grande__nivel,
+.copo-grande__marca {
+  transform-box: view-box;
+}
+
+.copo-grande__bolha {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .copo-grande__nivel,
+  .copo-grande__marca {
+    transition: transform 1200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .copo-grande__bolha {
+    animation: copo-grande-bolha 3.4s ease-in infinite;
+  }
+
+  .copo-grande__espuma {
+    animation: copo-grande-espuma 4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes copo-grande-bolha {
+  0% { opacity: 0; transform: translateY(0); }
+  15% { opacity: 0.7; }
+  85% { opacity: 0.5; }
+  100% { opacity: 0; transform: translateY(var(--subida)); }
+}
+
+@keyframes copo-grande-espuma {
+  from { transform: translateX(0); }
+  to { transform: translateX(-6px); }
+}
+
+/* Linha do tempo: troca de fotos na apresentação com fade cruzado. */
+@keyframes chopp-foto-entra {
+  from { opacity: 0; transform: scale(1.015); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes chopp-foto-sai {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+.foto-entra {
+  animation: chopp-foto-entra 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.foto-sai {
+  animation: chopp-foto-sai 700ms ease both;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .foto-entra { animation: none; }
+  .foto-sai { animation: none; opacity: 0; }
+}
+
+/* ---------------------------------------------------------------------------
+   Telão (TV do local). Tudo é medido em "em": o tamanho da fonte base acompanha
+   a altura da tela (ou a largura, se a tela for estreita), então o layout inteiro
+   cresce junto e ocupa a TV sem sobrar espaço em branco.
+   --------------------------------------------------------------------------- */
+.telao {
+  font-size: clamp(10px, min(1.78dvh, 1vw), 44px);
+}
+
+.telao-ocioso,
+.telao-ocioso * {
+  cursor: none !important;
+}
+
+.telao-letreiro {
+  animation: telao-onda var(--duracao, 60s) linear infinite;
+}
+
+.telao-cerveja {
+  background: linear-gradient(180deg, #ffd56e 0%, #f6b02a 30%, #e8960f 65%, #c2700c 100%);
+}
+
+.telao-entra {
+  animation: telao-entra 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.telao-vira {
+  animation: telao-vira 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  backface-visibility: hidden;
+}
+
+.telao-ken-burns {
+  animation: telao-ken-burns 9s ease-out both;
+}
+
+.telao-onda {
+  animation: telao-onda 2.4s linear infinite;
+}
+
+.telao-onda-lenta {
+  animation: telao-onda 4.2s linear infinite reverse;
+}
+
+.telao-bolha {
+  position: absolute;
+  bottom: -2em;
+  border-radius: 9999px;
+  border: 0.12em solid rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.18);
+  animation: telao-bolha var(--duracao, 3s) ease-in var(--atraso, 0s) infinite;
+}
+
+.telao-progresso {
+  transform-origin: left;
+  animation: telao-progresso var(--duracao, 10s) linear both;
+}
+
+.telao-mais-um {
+  animation: telao-mais-um 2.2s ease-out both;
+}
+
+.telao-brilho {
+  animation: telao-brilho 2.4s ease-out both;
+}
+
+.telao-aviso {
+  animation: telao-aviso 6.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.telao-pulso {
+  animation: telao-pulso 2.2s ease-in-out infinite;
+}
+
+.telao-chopp-enche {
+  animation: telao-chopp-enche 0.85s cubic-bezier(0.55, 0.05, 0.3, 1) both;
+}
+
+.telao-chopp-esvazia {
+  animation: telao-chopp-esvazia 0.9s cubic-bezier(0.6, 0, 0.35, 1) both;
+}
+
+.telao-chopp-titulo {
+  animation: telao-chopp-titulo 1.4s ease-out both;
+}
+
+@keyframes telao-entra {
+  from { opacity: 0; transform: translateY(1.4em) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes telao-vira {
+  from { opacity: 0.2; transform: perspective(1400px) rotateY(-80deg) scale(0.92); }
+  to { opacity: 1; transform: perspective(1400px) rotateY(0) scale(1); }
+}
+
+@keyframes telao-ken-burns {
+  from { transform: scale(1.02); }
+  to { transform: scale(1.12) translateY(-1.5%); }
+}
+
+@keyframes telao-onda {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes telao-bolha {
+  0% { transform: translateY(0) scale(0.5); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-110dvh) scale(1.15); opacity: 0; }
+}
+
+@keyframes telao-progresso {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes telao-mais-um {
+  0% { opacity: 0; transform: translateY(0.6em) scale(0.7); }
+  15% { opacity: 1; transform: translateY(0) scale(1.15); }
+  70% { opacity: 1; transform: translateY(-0.4em) scale(1); }
+  100% { opacity: 0; transform: translateY(-1.4em); }
+}
+
+@keyframes telao-brilho {
+  0% { background: rgba(242, 165, 22, 0.55); }
+  100% { background: rgba(242, 165, 22, 0); }
+}
+
+@keyframes telao-aviso {
+  0% { opacity: 0; transform: translateY(130%) scale(0.9); }
+  9% { opacity: 1; transform: translateY(-6%) scale(1.02); }
+  14%, 88% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(130%) scale(0.95); }
+}
+
+@keyframes telao-pulso {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+/* Transição entre telas: o copo enche de baixo para cima, a tela troca e a cerveja segue subindo. */
+@keyframes telao-chopp-enche {
+  from { transform: translateY(112%); }
+  to { transform: translateY(0); }
+}
+
+@keyframes telao-chopp-esvazia {
+  from { transform: translateY(0); }
+  to { transform: translateY(-122%); }
+}
+
+@keyframes telao-chopp-titulo {
+  0% { opacity: 0; transform: translateY(1em) scale(0.9); }
+  40%, 70% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-1em); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .telao-letreiro, .telao-entra, .telao-vira, .telao-ken-burns, .telao-onda, .telao-onda-lenta, .telao-bolha,
+  .telao-mais-um, .telao-brilho, .telao-aviso, .telao-pulso, .telao-chopp-titulo {
+    animation: none !important;
+  }
+  .telao-progresso { display: none; }
+}
