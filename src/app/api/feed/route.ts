@@ -11,8 +11,8 @@ async function _GET(req: Request) {
     db.listarFeed(),
     db.ajustes(),
   ]);
-  const feed = calcularFeed(dados.participantes, dados.copos, dados.mensagens, dados.reacoes, eu?.id ?? null);
-  const eventos = eventosVisiveis(calcularEventosFeed(dados.participantes, dados.copos, ajustes, dados.mensagens), feed.itens);
+  const feed = calcularFeed(dados, eu?.id ?? null);
+  const eventos = eventosVisiveis(calcularEventosFeed(dados, ajustes), feed.itens);
   return Response.json(
     { ...feed, eventos, meuId: eu?.id ?? null, encerradaEm: ajustes.encerradaEm },
     { headers: { "Cache-Control": "no-store" } },

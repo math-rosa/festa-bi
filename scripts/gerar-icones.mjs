@@ -4,7 +4,7 @@ import fs from "node:fs/promises";
 import sharp from "sharp";
 
 /** Fundo do ícone do app em cada tema. */
-const TEMAS = { chopp: "#fff3d9", drinks: "#fde8ef", festa: "#eee9ff" };
+const TEMAS = { chopp: "#fff3d9", drinks: "#fde8ef", festa: "#ffda00" };
 
 async function gerar(tema, fundo) {
   const pasta = `public/temas/${tema}`;
@@ -24,6 +24,10 @@ async function gerar(tema, fundo) {
   await iconeApp(192, "icone-192.png");
   await iconeApp(180, "icone-apple.png");
   await iconeApp(512, "icone-512.png");
+
+  // Logotipo por extenso (quando o tema tem um), usado nas imagens geradas.
+  const marca = await fs.readFile(`${pasta}/marca.svg`).catch(() => null);
+  if (marca) await sharp(marca, { density: 300 }).resize({ width: 900 }).png().toFile(`${pasta}/marca.png`);
 
   // favicon.ico com PNGs de 16, 32 e 48 px (formato ICO com imagens PNG embutidas).
   const tamanhos = [16, 32, 48];

@@ -1,8 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* O tema é sempre claro: as variantes dark: dos componentes shadcn só valem com a
-   classe .dark explícita, que o app não usa (não seguem o modo escuro do aparelho). */
+/* As variantes dark: dos componentes shadcn só valem com a classe .dark explícita, que o app
+   não usa: o tema "festa" já é escuro por padrão e os outros são claros, sem seguir o aparelho. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
@@ -31,7 +31,10 @@
   --error: #b91c1c;
   --radius: 0.75rem;
   --tinta: #1e2a3a;
-  --tinta-suave: #2c3c52;
+  --selecao: #1e2a3a;
+  --selecao-texto: #fffbf2;
+  --destaque: #c2410c;
+  --agua: #9ad4f0;
   --areia: #fff3d9;
   --beer-deep: #c2700c;
   --beer-mid: #e8960f;
@@ -62,21 +65,32 @@
 }
 
 :root[data-tema="festa"] {
-  /* Confete: violeta, turquesa e lilás. */
-  --background: #f9f7ff;
-  --secondary: #eee9ff;
-  --muted-foreground: #4f4470;
-  --primary: #6d28d9;
-  --border: #ddd4f7;
-  --input: #7a6ca3;
-  --chart-1: #14b8a6;
-  --areia: #eee9ff;
-  --beer-deep: #0f8f82;
-  --beer-mid: #14b8a6;
-  --beer-bright: #2dd4bf;
-  --bebida-clara: #8ff0e2;
-  --beer-foam-1: #fbfaff;
-  --beer-foam-2: #e9e3ff;
+  /* Brindaí: noite preta, amarelo e rosa. O texto sobre amarelo é sempre preto (--tinta). */
+  --background: #101010;
+  --foreground: #fff9ed;
+  --card: #1f1d1a;
+  --secondary: #2b2823;
+  --muted-foreground: #c9c2b4;
+  --primary: #ffda00;
+  --primary-foreground: #101010;
+  --border: #35322c;
+  --input: #8a8478;
+  --chart-1: #ffda00;
+  --destructive: #ff8f86;
+  --destructive-foreground: #101010;
+  --success: #7fdc9b;
+  --error: #ff8f86;
+  --tinta: #101010;
+  --selecao: #ffda00;
+  --selecao-texto: #101010;
+  --destaque: #ff087a;
+  --areia: #2b2823;
+  --beer-deep: #f0b800;
+  --beer-mid: #ffd000;
+  --beer-bright: #ffda00;
+  --bebida-clara: #ffe95c;
+  --beer-foam-1: #fff9ed;
+  --beer-foam-2: #fff9ed;
 }
 
 @theme inline {
@@ -111,8 +125,12 @@
   --color-cerveja: var(--beer-bright);
   --color-espuma: var(--beer-foam-2);
   --color-tinta: var(--tinta);
+  --color-selecao: var(--selecao);
+  --color-selecao-texto: var(--selecao-texto);
+  --color-destaque: var(--destaque);
+  --color-agua: var(--agua);
   --color-areia: var(--areia);
-  --font-display: var(--font-bricolage);
+  --font-display: var(--font-titulo);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -128,6 +146,10 @@ html {
   scroll-padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
 }
 
+html[data-tema="festa"] {
+  color-scheme: dark;
+}
+
 a,
 button {
   -webkit-tap-highlight-color: transparent;
@@ -140,7 +162,7 @@ button {
 h1,
 h2,
 h3 {
-  font-family: var(--font-bricolage), var(--font-geist-sans), system-ui, sans-serif;
+  font-family: var(--font-titulo), var(--font-geist-sans), system-ui, sans-serif;
   letter-spacing: -0.01em;
 }
 
@@ -154,27 +176,27 @@ h3 {
 
 .barra-inferior__aba[aria-current="page"] .barra-inferior__pill {
   background: color-mix(in oklab, var(--beer-bright) 26%, transparent);
-  color: var(--tinta);
+  color: var(--foreground);
 }
 
 .barra-inferior__fab {
   display: grid;
   place-items: center;
-  width: 3rem;
-  height: 3rem;
+  width: 3.75rem;
+  height: 3.75rem;
   border-radius: 9999px;
   background: var(--beer-bright);
   color: var(--tinta);
   box-shadow:
     0 0 0 4px var(--card),
-    0 8px 18px -6px rgba(194, 112, 12, 0.45);
+    0 8px 18px -6px rgba(0, 0, 0, 0.45);
 }
 
 .barra-inferior__hero-link[aria-current="page"] .barra-inferior__fab {
   box-shadow:
     0 0 0 3px var(--card),
-    0 0 0 5px var(--tinta),
-    0 8px 20px -6px rgba(194, 112, 12, 0.5);
+    0 0 0 5px var(--foreground),
+    0 8px 20px -6px rgba(0, 0, 0, 0.5);
 }
 
 /* Controle segmentado deslizante com CSS Anchor Positioning */
@@ -194,7 +216,7 @@ h3 {
   z-index: 0;
   pointer-events: none;
   border-radius: 9999px;
-  background: var(--tinta);
+  background: var(--selecao);
   box-shadow: 0 2px 6px rgba(30, 42, 58, 0.25);
   position-anchor: --seg-active;
   inset-block-start: anchor(top);
@@ -226,7 +248,7 @@ h3 {
   }
 
   .segmented-item:is([aria-pressed="true"], [aria-selected="true"], [data-active]) {
-    background: var(--tinta);
+    background: var(--selecao);
     box-shadow: 0 2px 6px rgba(30, 42, 58, 0.25);
   }
 
@@ -312,569 +334,39 @@ h3 {
   100% { transform: scale(1); }
 }
 
-/* Botão animado de chopp (CHOPP BI) */
-.btn-chopp {
-  --fill-y: 74%;
-  --beer-duration: 620ms;
-  --beer-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --foam-scale: 1;
-
-  position: relative;
-  width: 100%;
-  min-width: 0;
-  min-height: 54px;
-  padding: 0.625rem 0.9rem 0.625rem 1.05rem;
-  border: 1.5px solid var(--tinta);
-  border-radius: 0.875rem;
-  background: linear-gradient(180deg, var(--tinta-suave) 0%, var(--tinta) 100%);
-  color: #fffbf2;
-  font-weight: 700;
-  font-size: 1rem;
-  line-height: 1.2;
-  text-decoration: none;
-  cursor: pointer;
-  user-select: none;
-  touch-action: manipulation;
-  overflow: hidden;
-  isolation: isolate;
-  display: inline-flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.65rem;
-  box-shadow:
-    0 10px 22px -14px rgba(30, 42, 58, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
-  transition:
-    border-color 220ms ease,
-    box-shadow 220ms ease,
-    color 180ms ease;
 }
 
-.btn-chopp--compact {
-  min-height: 44px;
-  padding: 0.5rem 0.85rem 0.5rem 0.95rem;
-  font-size: 0.9375rem;
-}
-
-.btn-chopp[data-ready="true"] {
-  --fill-y: 64%;
-  border-color: var(--tinta);
-}
-
-.btn-chopp:disabled,
-.btn-chopp[aria-disabled="true"] {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.btn-chopp[data-state="pouring"],
-.btn-chopp[data-state="done"] {
-  opacity: 1;
-  cursor: default;
-}
-
-.btn-chopp::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  background: linear-gradient(
-    115deg,
-    rgba(255, 255, 255, 0.12) 0%,
-    rgba(255, 255, 255, 0.02) 24%,
-    transparent 42%,
-    transparent 74%,
-    rgba(255, 255, 255, 0.06) 90%,
-    transparent 100%
-  );
-}
-
-.btn-chopp::after {
-  content: "";
-  position: absolute;
-  inset: -20% auto -20% -35%;
-  width: 34%;
-  z-index: 4;
-  pointer-events: none;
-  opacity: 0;
-  transform: translateX(-140%) skewX(-22deg);
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 251, 235, 0.12) 25%,
-    rgba(255, 255, 255, 0.42) 50%,
-    rgba(255, 251, 235, 0.12) 75%,
-    transparent 100%
-  );
-}
-
-.btn-chopp__condensation {
-  position: absolute;
-  inset: 0;
-  z-index: 4;
-  pointer-events: none;
-  opacity: 0.45;
-  background-image:
-    radial-gradient(circle at 12% 28%, rgba(255, 255, 255, 0.5) 1px, transparent 1.8px),
-    radial-gradient(circle at 26% 72%, rgba(255, 255, 255, 0.35) 1.2px, transparent 2px),
-    radial-gradient(circle at 48% 22%, rgba(255, 255, 255, 0.4) 1px, transparent 1.7px),
-    radial-gradient(circle at 63% 66%, rgba(255, 255, 255, 0.42) 1.3px, transparent 2.1px),
-    radial-gradient(circle at 80% 25%, rgba(255, 255, 255, 0.38) 1px, transparent 1.8px),
-    radial-gradient(circle at 90% 76%, rgba(255, 255, 255, 0.45) 1.1px, transparent 2px);
-  transition: opacity 250ms ease;
-}
-
-.btn-chopp__beer {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -2px;
-  height: 120%;
-  z-index: 1;
-  pointer-events: none;
-  transform: translateY(var(--fill-y));
-}
-
-.btn-chopp__body {
-  position: absolute;
-  inset: 13px 0 0 0;
-  background: linear-gradient(180deg, var(--beer-bright) 0%, var(--beer-mid) 40%, var(--beer-deep) 100%);
-  overflow: hidden;
-}
-
-.btn-chopp__foam-wrap {
-  position: absolute;
-  top: 0;
-  left: -10%;
-  width: 120%;
-  height: 22px;
-  transform-origin: bottom center;
-  transform: scaleY(var(--foam-scale));
-  pointer-events: none;
-}
-
-.btn-chopp__foam-wave {
-  position: absolute;
-  left: 0;
-  width: 200%;
-  height: 100%;
-}
-
-.btn-chopp__foam-wave--back {
-  top: 0;
-  opacity: 0.86;
-}
-
-.btn-chopp__foam-wave--front {
-  top: 3px;
-  filter: drop-shadow(0 2px 2px rgba(180, 83, 9, 0.25));
-}
-
-.btn-chopp__bubbles {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  opacity: 0.55;
-  transition: opacity 220ms ease;
-}
-
-.btn-chopp__bubble {
-  position: absolute;
-  bottom: -10px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 35%,
-    rgba(255, 255, 255, 0.9),
-    rgba(255, 251, 235, 0.35) 60%,
-    transparent 100%
-  );
-  opacity: 0;
-}
-
-.btn-chopp__fizz-burst {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  overflow: hidden;
-  opacity: 0;
-}
-
-.btn-chopp__fizz-dot {
-  position: absolute;
-  bottom: 6px;
-  width: var(--s, 3px);
-  height: var(--s, 3px);
-  border-radius: 50%;
-  background: rgba(255, 251, 235, 0.94);
-  box-shadow: 0 0 4px rgba(255, 255, 255, 0.55);
-  opacity: 0;
-}
-
-.btn-chopp__content {
-  position: relative;
-  z-index: 5;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  min-width: 0;
-  color: #fffbf2;
-  transition: color 180ms ease;
-}
-
-.btn-chopp__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  color: var(--beer-bright);
-  transition: color 180ms ease;
-}
-
-.btn-chopp__label {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  letter-spacing: -0.01em;
-  text-shadow: 0 1px 2px rgba(15, 23, 34, 0.6);
-}
-
-.btn-chopp__badge {
-  position: relative;
-  z-index: 5;
-  flex-shrink: 0;
-  min-width: 2.2rem;
-  height: 1.95rem;
-  padding: 0 0.55rem;
-  border-radius: 0.55rem;
-  background: rgba(30, 42, 58, 0.88);
-  border: 1px solid rgba(255, 243, 217, 0.3);
-  color: #fff3d9;
-  font-size: 0.85rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  display: grid;
-  place-items: center;
-}
-
-.btn-chopp[data-state="pouring"],
-.btn-chopp[data-state="done"],
-.btn-chopp:not(:disabled):active {
-  --fill-y: 0%;
-  --beer-duration: 500ms;
-  --foam-scale: 1.32;
-  border-color: var(--beer-bright);
-  box-shadow:
-    0 12px 26px -12px rgba(194, 112, 12, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.26);
-}
-
-.btn-chopp[data-state="done"] {
-  --foam-scale: 1.16;
-  border-color: var(--beer-deep);
-  box-shadow:
-    0 0 0 3px rgba(242, 165, 22, 0.3),
-    0 14px 30px -12px rgba(194, 112, 12, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-
-.btn-chopp[data-state="pouring"] .btn-chopp__content,
-.btn-chopp[data-state="done"] .btn-chopp__content,
-.btn-chopp:not(:disabled):active .btn-chopp__content,
-.btn-chopp[data-state="pouring"] .btn-chopp__icon,
-.btn-chopp[data-state="done"] .btn-chopp__icon,
-.btn-chopp:not(:disabled):active .btn-chopp__icon {
+/* Etiqueta torta e recorte de foto da identidade Brindaí. */
+@layer components {
+.etiqueta {
+  display: inline-block;
+  max-width: 100%;
+  padding: 0.65rem 1.1rem 0.5rem;
+  border-radius: 15px 22px 13px 24px;
+  background: var(--beer-bright);
   color: var(--tinta);
+  font-family: var(--font-titulo), system-ui, sans-serif;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  transform: rotate(-2.5deg);
 }
 
-.btn-chopp[data-state="pouring"] .btn-chopp__label,
-.btn-chopp[data-state="done"] .btn-chopp__label,
-.btn-chopp:not(:disabled):active .btn-chopp__label {
-  text-shadow: none;
-}
-
-.btn-chopp[data-state="draining"] {
-  --fill-y: 74%;
-  --beer-duration: 780ms;
-  --beer-ease: cubic-bezier(0.4, 0, 0.2, 1);
-  --foam-scale: 1;
-}
-
-.btn-chopp:focus-visible {
-  outline: 2px solid var(--ring);
-  outline-offset: 3px;
-}
-
-@media (hover: hover) {
-  .btn-chopp:not(:disabled):hover {
-    --fill-y: 48%;
-    border-color: rgba(245, 184, 46, 0.85);
-    box-shadow:
-      0 16px 32px -14px rgba(245, 184, 46, 0.45),
-      inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  }
-
-  .btn-chopp:not(:disabled):hover .btn-chopp__bubbles {
-    opacity: 1;
-  }
-
-  .btn-chopp:not(:disabled):hover .btn-chopp__condensation {
-    opacity: 0.78;
-  }
+.foto-impressa {
+  padding: 5px;
+  background: #fff9ed;
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .btn-chopp {
-    transition:
-      transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-      border-color 220ms ease,
-      box-shadow 220ms ease,
-      color 180ms ease;
-  }
-
-  .btn-chopp__beer {
-    transition: transform var(--beer-duration) var(--beer-ease);
-    will-change: transform;
-  }
-
-  .btn-chopp__foam-wrap {
-    transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .btn-chopp__icon {
-    transition: color 180ms ease, transform 200ms ease;
-  }
-
-  @media (hover: hover) {
-    .btn-chopp:not(:disabled):hover {
-      transform: translateY(-1px);
-    }
-
-    .btn-chopp:not(:disabled):hover .btn-chopp__icon {
-      transform: rotate(-8deg) scale(1.06);
-    }
-  }
-
-  .btn-chopp:not(:disabled):active {
-    transform: scale(0.985);
-  }
-
-  /* Ondas e bolhas rodam apenas durante interação ou envio (WCAG 2.2.2) */
-  .btn-chopp:not(:disabled):is(:hover, :focus-visible, :active) .btn-chopp__foam-wave--back,
-  .btn-chopp[data-state="pouring"] .btn-chopp__foam-wave--back,
-  .btn-chopp[data-state="done"] .btn-chopp__foam-wave--back {
-    animation: chopp-foam-left 5.2s linear infinite;
-  }
-
-  .btn-chopp:not(:disabled):is(:hover, :focus-visible, :active) .btn-chopp__foam-wave--front,
-  .btn-chopp[data-state="pouring"] .btn-chopp__foam-wave--front,
-  .btn-chopp[data-state="done"] .btn-chopp__foam-wave--front {
-    animation: chopp-foam-right 3.8s linear infinite;
-  }
-
-  .btn-chopp:not(:disabled):is(:hover, :focus-visible, :active) .btn-chopp__bubble,
-  .btn-chopp[data-state="pouring"] .btn-chopp__bubble,
-  .btn-chopp[data-state="done"] .btn-chopp__bubble {
-    animation: chopp-bubble-rise var(--dur, 2.8s) ease-in infinite;
-    animation-delay: var(--delay, 0s);
-  }
-
-  .btn-chopp[data-state="done"] .btn-chopp__beer {
-    animation: chopp-beer-settle 660ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .btn-chopp[data-state="done"] .btn-chopp__foam-wrap {
-    animation: chopp-foam-collar 740ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-
-  .btn-chopp[data-state="done"] .btn-chopp__fizz-burst {
-    opacity: 1;
-  }
-
-  .btn-chopp[data-state="done"] .btn-chopp__fizz-dot {
-    animation: chopp-fizz-pop var(--fd, 680ms) cubic-bezier(0.16, 1, 0.3, 1) var(--fdelay, 0ms) forwards;
-  }
-
-  .btn-chopp[data-state="done"]::after {
-    animation: chopp-glass-sheen 740ms cubic-bezier(0.22, 1, 0.36, 1) 70ms forwards;
-  }
-
-  .btn-chopp[data-state="done"] .btn-chopp__label {
-    animation: chopp-label-confirm 300ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .btn-chopp__badge.is-bumped {
-    animation: chopp-badge-pulse 520ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-}
-
-@media (forced-colors: active) {
-  .btn-chopp {
-    background: ButtonFace;
-    color: ButtonText;
-    border: 2px solid ButtonText;
-    box-shadow: none;
-  }
-
-  .btn-chopp__beer,
-  .btn-chopp__condensation,
-  .btn-chopp::before,
-  .btn-chopp::after {
-    display: none;
-  }
-
-  .btn-chopp__content,
-  .btn-chopp__icon,
-  .btn-chopp[data-state="pouring"] .btn-chopp__content,
-  .btn-chopp[data-state="done"] .btn-chopp__content {
-    color: ButtonText;
-    text-shadow: none;
-  }
-
-  .btn-chopp__badge {
-    background: Canvas;
-    color: CanvasText;
-    border: 1px solid ButtonText;
-  }
-
-  .btn-chopp:focus-visible {
-    outline: 3px solid Highlight;
-    outline-offset: 3px;
+  .brinde-entra {
+    animation: brinde-entra 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
   }
 }
 }
 
-@keyframes chopp-foam-left {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
-
-@keyframes chopp-foam-right {
-  from { transform: translateX(-50%); }
-  to { transform: translateX(0); }
-}
-
-@keyframes chopp-bubble-rise {
-  0% {
-    transform: translateY(0) translateX(0) scale(0.75);
-    opacity: 0;
-  }
-  18% {
-    opacity: var(--op, 0.75);
-  }
-  65% {
-    transform: translateY(-48px) translateX(var(--drift, 4px)) scale(1);
-    opacity: var(--op, 0.75);
-  }
-  100% {
-    transform: translateY(-82px) translateX(calc(var(--drift, 4px) * -0.5)) scale(0.5);
-    opacity: 0;
-  }
-}
-
-@keyframes chopp-beer-settle {
-  0% { transform: translateY(0); }
-  28% { transform: translateY(3.5%); }
-  55% { transform: translateY(-1.5%); }
-  78% { transform: translateY(0.8%); }
-  100% { transform: translateY(0); }
-}
-
-@keyframes chopp-foam-collar {
-  0% { transform: scaleY(1.32); }
-  32% { transform: scaleY(1.52); }
-  62% { transform: scaleY(1.1); }
-  82% { transform: scaleY(1.2); }
-  100% { transform: scaleY(1.16); }
-}
-
-@keyframes chopp-fizz-pop {
-  0% {
-    transform: translateY(0) translateX(0) scale(0.6);
-    opacity: 0;
-  }
-  20% {
-    opacity: 0.95;
-  }
-  100% {
-    transform: translateY(-68px) translateX(var(--fx, 4px)) scale(1.15);
-    opacity: 0;
-  }
-}
-
-@keyframes chopp-glass-sheen {
-  0% {
-    opacity: 0;
-    transform: translateX(-140%) skewX(-22deg);
-  }
-  25% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translateX(480%) skewX(-22deg);
-  }
-}
-
-@keyframes chopp-badge-pulse {
-  0% { transform: scale(1); }
-  35% {
-    transform: scale(1.2);
-    box-shadow: 0 0 0 5px rgba(245, 184, 46, 0.28);
-  }
-  100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(245, 184, 46, 0);
-  }
-}
-
-@keyframes chopp-label-confirm {
-  0% {
-    opacity: 0.45;
-    transform: translateY(3px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Copo grande da tela inicial (Esperado × Real) */
-.copo-grande__nivel,
-.copo-grande__marca {
-  transform-box: view-box;
-}
-
-.copo-grande__bolha {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .copo-grande__nivel,
-  .copo-grande__marca {
-    transition: transform 1200ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .copo-grande__bolha {
-    animation: copo-grande-bolha 3.4s ease-in infinite;
-  }
-
-  .copo-grande__espuma {
-    animation: copo-grande-espuma 4s ease-in-out infinite alternate;
-  }
-}
-
-@keyframes copo-grande-bolha {
-  0% { opacity: 0; transform: translateY(0); }
-  15% { opacity: 0.7; }
-  85% { opacity: 0.5; }
-  100% { opacity: 0; transform: translateY(var(--subida)); }
-}
-
-@keyframes copo-grande-espuma {
-  from { transform: translateX(0); }
-  to { transform: translateX(-6px); }
+@keyframes brinde-entra {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: none; }
 }
 
 /* Linha do tempo: troca de fotos na apresentação com fade cruzado. */
@@ -1022,8 +514,8 @@ h3 {
 }
 
 @keyframes telao-brilho {
-  0% { background: rgba(242, 165, 22, 0.55); }
-  100% { background: rgba(242, 165, 22, 0); }
+  0% { background: color-mix(in srgb, var(--beer-bright) 55%, transparent); }
+  100% { background: transparent; }
 }
 
 @keyframes telao-aviso {

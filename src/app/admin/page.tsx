@@ -1,20 +1,19 @@
 "use client";
 
-import { ArrowLeft, CheckCircle2, CircleAlert, ImageIcon, KeyRound, Link2, Pencil, Plus, RefreshCw, Trash2, Users, X, Zap } from "lucide-react";
+import { ArrowLeft, CheckCircle2, CircleAlert, Eye, EyeOff, ImageIcon, KeyRound, Link2, Plus, RefreshCw, Trash2, Users, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { ErroResposta, hora, lerResposta, num } from "@/lib/cliente";
-import { MAX_COPO_PADRAO_ML, MAX_VOLUME_REGISTRO_ML, RESERVA_LITROS } from "@/lib/config";
+import { MAX_META_BRINDES } from "@/lib/config";
 import { deCampoLocal, paraCampoLocal } from "@/lib/contagem";
 import { EQUIPES, listaEquipes } from "@/lib/equipes";
 import { ROTULO_GENERO, type Genero } from "@/lib/genero";
@@ -25,13 +24,13 @@ import { cn } from "@/lib/utils";
 
 const MISSOES_PRONTAS = [
   "Selfie com alguém de outro time!",
-  "Rodada da água: registre um copo de água!",
-  "Brinde coletivo: foto do seu grupo brindando!",
+  "Rodada da água: brinde com água!",
+  "Brinde com alguém novo!",
   "Foto com a organização da festa!",
 ];
 const DURACOES_MISSAO = [5, 10, 15, 30, 45, 60];
 
-type CopoAdmin = { id: string; nome: string; foto: string | null; fotoOculta?: boolean; criadoEm: string; volumeMl?: number | null };
+type CopoAdmin = { id: string; nome: string; foto: string | null; fotoOculta?: boolean; criadoEm: string };
 type MensagemAdmin = { id: string; nome: string; copoId: string | null; mensagemId?: string | null; texto: string; criadoEm: string; foto?: string | null; tipoPublicacao?: TipoPublicacao | null };
 type PerfilAdmin = { id: string; nome: string; area: string; genero: Genero };
 type Estado = {
@@ -54,18 +53,18 @@ type Exclusao =
 function detalhesExclusao(acao: Exclusao) {
   switch (acao.tipo) {
     case "copo":
-      return { titulo: "Apagar este copo?", descricao: `O copo de ${acao.copo.nome}, registrado às ${hora(acao.copo.criadoEm)}, e sua selfie serão removidos.` };
+      return { titulo: "Apagar este drink?", descricao: `O drink de ${acao.copo.nome}, registrado às ${hora(acao.copo.criadoEm)}, e sua selfie serão removidos.` };
     case "mensagem":
       if (acao.mensagem.tipoPublicacao) {
         return { titulo: "Apagar esta publicação?", descricao: `A publicação de ${acao.mensagem.nome} será removida do feed.` };
       }
       return { titulo: "Apagar esta mensagem?", descricao: `A mensagem de ${acao.mensagem.nome} será removida do feed.` };
     case "perfil":
-      return { titulo: `Excluir o perfil de ${acao.perfil.nome}?`, descricao: `O perfil da equipe ${acao.perfil.area}, suas fotos, copos e mensagens serão removidos de forma definitiva.` };
+      return { titulo: `Excluir o perfil de ${acao.perfil.nome}?`, descricao: `O perfil da equipe ${acao.perfil.area}, suas fotos, brindes e mensagens serão removidos de forma definitiva.` };
     case "registros":
       return {
         titulo: "Zerar os registros?",
-        descricao: "Apaga copos, selfies, recados, comentários e reações e volta ao estoque inicial. Os perfis, fotos de perfil e acessos ficam salvos.",
+        descricao: "Apaga brindes, fotos, recados, comentários e reações. Os perfis, fotos de perfil e acessos ficam salvos.",
         frase: "ZERAR REGISTROS",
       };
     case "encerrar":
@@ -77,7 +76,7 @@ function detalhesExclusao(acao: Exclusao) {
     case "todos":
       return {
         titulo: "Apagar todos os dados?",
-        descricao: "Participantes, copos, fotos e mensagens da festa serão removidos de forma definitiva.",
+        descricao: "Participantes, brindes, fotos e mensagens da festa serão removidos de forma definitiva.",
         frase: "APAGAR TUDO",
       };
   }
@@ -95,8 +94,7 @@ async function chamar<T>(corpo: object, signal?: AbortSignal) {
 
 export default function Admin() {
   const [estado, setEstado] = useState<Estado | null>(null);
-  const [copoMl, setCopoMl] = useState("");
-  const [estoque, setEstoque] = useState("");
+  const [meta, setMeta] = useState("");
   const [inicioContagem, setInicioContagem] = useState("");
   const [fimContagem, setFimContagem] = useState("");
   const [mensagem, setMensagem] = useState<{ texto: string; erro?: boolean } | null>(null);
@@ -108,8 +106,6 @@ export default function Admin() {
   const [recuperacao, setRecuperacao] = useState<{ perfil: PerfilAdmin; codigo: string; expiraEm: string } | null>(null);
   const [codigoCopiado, setCodigoCopiado] = useState(false);
   const [unificacao, setUnificacao] = useState<{ destino: PerfilAdmin; origens: PerfilAdmin[]; origem: string } | null>(null);
-  const [emEdicao, setEmEdicao] = useState<CopoAdmin | null>(null);
-  const [fotoOculta, setFotoOculta] = useState(false);
   const [confirmacao, setConfirmacao] = useState("");
   const [textoMissao, setTextoMissao] = useState(MISSOES_PRONTAS[0]);
   const [minutosMissao, setMinutosMissao] = useState(15);
@@ -125,8 +121,7 @@ export default function Admin() {
 
   function mostrarEstado(dados: Estado) {
     setEstado(dados);
-    setCopoMl(String(dados.ajustes.copoMl));
-    setEstoque(String(dados.ajustes.estoqueLitros));
+    setMeta(String(dados.ajustes.metaBrindes));
     setInicioContagem(paraCampoLocal(dados.ajustes.inicioContagem));
     setFimContagem(paraCampoLocal(dados.ajustes.fimContagem));
   }
@@ -213,21 +208,12 @@ export default function Admin() {
     void executar(async () => {
       const { ajustes } = await chamar<{ ajustes: Ajustes }>({
         acao: "ajustes",
-        copoMl: Number(copoMl),
-        estoqueLitros: Number(estoque),
+        metaBrindes: Number(meta),
         inicioContagem: deCampoLocal(inicioContagem),
         fimContagem: deCampoLocal(fimContagem),
       });
       setEstado((anterior) => anterior && { ...anterior, ajustes });
       setMensagem({ texto: "Ajustes salvos." });
-    });
-  }
-
-  function liberarReserva() {
-    void executar(async () => {
-      const { ajustes } = await chamar<{ ajustes: Ajustes }>({ acao: "liberarReserva" });
-      setEstado((anterior) => anterior && { ...anterior, ajustes });
-      setMensagem({ texto: `Reserva liberada. Estoque disponível para o evento: ${num(ajustes.estoqueLitros + RESERVA_LITROS)} L.` });
     });
   }
 
@@ -278,13 +264,6 @@ export default function Admin() {
     });
   }
 
-  function abrirEdicao(copo: CopoAdmin, botao: HTMLButtonElement) {
-    gatilho.current = botao;
-    setMensagem(null);
-    setFotoOculta(Boolean(copo.fotoOculta));
-    setEmEdicao(copo);
-  }
-
   function abrirUnificacao(destino: PerfilAdmin, botao: HTMLButtonElement) {
     if (!estado) return;
     gatilho.current = botao;
@@ -325,28 +304,11 @@ export default function Admin() {
     }
   }
 
-  function corrigirCopo(evento: React.FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    if (!emEdicao || !estado) return;
-    const { id, volumeMl: volumeSalvo, fotoOculta: ocultacaoSalva } = emEdicao;
-    const volumeAnterior = volumeSalvo ?? estado.ajustes.copoMl;
-    const volumeMl = Number(new FormData(evento.currentTarget).get("volumeMl"));
-    const correcao = {
-      volumeMl: volumeMl === volumeAnterior ? undefined : volumeMl,
-      fotoOculta: fotoOculta === Boolean(ocultacaoSalva) ? undefined : fotoOculta,
-    };
-    if (correcao.volumeMl === undefined && correcao.fotoOculta === undefined) {
-      setEmEdicao(null);
-      return;
-    }
+  function alternarFoto({ id, nome, fotoOculta }: CopoAdmin) {
     void executar(async () => {
-      const atualizado = await chamar<Pick<CopoAdmin, "volumeMl" | "fotoOculta">>({ acao: "corrigirCopo", id, ...correcao });
-      setEstado((anterior) => anterior && {
-        ...anterior,
-        copos: anterior.copos.map((copo) => copo.id === id ? { ...copo, ...atualizado } : copo),
-      });
-      setEmEdicao(null);
-      setMensagem({ texto: "Registro corrigido." });
+      const atualizado = await chamar<{ fotoOculta: boolean }>({ acao: "ocultarFoto", id, ocultar: !fotoOculta });
+      setEstado((anterior) => anterior && { ...anterior, copos: anterior.copos.map((copo) => copo.id === id ? { ...copo, ...atualizado } : copo) });
+      setMensagem({ texto: atualizado.fotoOculta ? `Foto de ${nome} oculta no painel, no feed e na linha do tempo.` : `Foto de ${nome} visível de novo.` });
     });
   }
 
@@ -395,7 +357,7 @@ export default function Admin() {
           ...anterior, copos: anterior.copos.filter((copo) => copo.id !== acao.copo.id),
           mensagens: anterior.mensagens.filter((m) => m.copoId !== acao.copo.id),
         });
-        setMensagem({ texto: ok ? "Copo apagado." : "Este copo já havia sido removido." });
+        setMensagem({ texto: ok ? "Drink apagado." : "Este drink já havia sido removido." });
         tituloCopos.current?.focus();
       } else {
         const { ok } = await chamar<{ ok: boolean }>({ acao: "apagarMensagem", id: acao.mensagem.id });
@@ -440,7 +402,7 @@ export default function Admin() {
           <Button type="button" variant="ghost" size="touch" onClick={sair} disabled={ocupado}>Sair da administração</Button>
         </div>
         <h1 className="text-[28px]/[34px] font-[650] tracking-tight">Administração</h1>
-        <p className="text-sm text-muted-foreground tabular-nums">{num(estado.participantes)} participantes · {num(estado.copos.length)} copos registrados</p>
+        <p className="text-sm text-muted-foreground tabular-nums">{num(estado.participantes)} participantes · {num(estado.copos.length)} {estado.copos.length === 1 ? "drink registrado" : "drinks registrados"}</p>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="touch" onClick={atualizar} disabled={ocupado}>
             <RefreshCw className="size-4" aria-hidden="true" /> Atualizar listas
@@ -451,7 +413,7 @@ export default function Admin() {
         </div>
         {conviteVisivel && <Input aria-label="Link de convite" value={conviteVisivel} readOnly onFocus={(e) => e.currentTarget.select()} />}
       </header>
-      {!emEdicao && aviso}
+      {aviso}
       <Card className="border border-cerveja/54 ring-0" role="region" aria-labelledby="encerramento-admin">
         <CardHeader><h2 id="encerramento-admin" className="text-lg font-semibold">Encerramento da festa</h2></CardHeader>
         <CardContent className="space-y-2">
@@ -479,7 +441,7 @@ export default function Admin() {
         <Card className="border border-border ring-0" role="region" aria-labelledby="missao-admin">
           <CardHeader>
             <h2 id="missao-admin" className="flex items-center gap-2 text-lg font-semibold"><Zap className="size-5 text-primary" aria-hidden="true" /> Missão relâmpago</h2>
-            <p className="text-sm text-muted-foreground">Um aviso no topo do app (e nas notificações) por alguns minutos.</p>
+            <p className="text-sm text-muted-foreground">Aparece no app e nas notificações por alguns minutos. Quem cumprir com um drink ou uma água ganha 2 brindes em vez de 1, uma vez por missão.</p>
           </CardHeader>
           <CardContent className="space-y-3">
             {missaoAtiva && (
@@ -520,29 +482,17 @@ export default function Admin() {
             <CardHeader><h2 id="ajustes" className="text-lg font-semibold">Ajustes da festa</h2></CardHeader>
             <CardContent>
               <form onSubmit={salvar} className="grid gap-4 sm:grid-cols-2" aria-busy={ocupado}>
-                <Field className="gap-2"><FieldLabel htmlFor="copo-ml">Copo (ml)</FieldLabel><Input id="copo-ml" value={copoMl} onChange={(e) => setCopoMl(e.target.value)} type="number" inputMode="decimal" min={1} max={MAX_COPO_PADRAO_ML} step="any" required className="h-12 bg-background px-3 text-base md:text-base" /></Field>
-                <Field className="gap-2"><FieldLabel htmlFor="estoque-litros">Estoque inicial (L)</FieldLabel><Input id="estoque-litros" value={estoque} onChange={(e) => setEstoque(e.target.value)} type="number" inputMode="decimal" min={0} max={100000} step="any" required className="h-12 bg-background px-3 text-base md:text-base" /></Field>
-                <Field className="gap-2"><FieldLabel htmlFor="inicio-contagem">Início da contagem</FieldLabel><Input id="inicio-contagem" value={inicioContagem} onChange={(e) => setInicioContagem(e.target.value)} type="datetime-local" required className="h-12 bg-background px-3 text-base md:text-base" /></Field>
-                <Field className="gap-2"><FieldLabel htmlFor="fim-contagem">Fim esperado do estoque</FieldLabel><Input id="fim-contagem" value={fimContagem} onChange={(e) => setFimContagem(e.target.value)} type="datetime-local" min={inicioContagem || undefined} required className="h-12 bg-background px-3 text-base md:text-base" /></Field>
-                <p className="text-sm text-muted-foreground sm:col-span-2">O copo <strong className="font-medium text-foreground">Esperado</strong> da tela inicial começa cheio com o estoque e esvazia até o fim esperado. Horário de Brasília.</p>
+                <Field className="gap-2 sm:col-span-2"><FieldLabel htmlFor="meta-brindes">Meta de brindes</FieldLabel><Input id="meta-brindes" value={meta} onChange={(e) => setMeta(e.target.value)} type="number" inputMode="numeric" min={0} max={MAX_META_BRINDES} step={1} required aria-describedby="meta-ajuda" className="h-12 bg-background px-3 text-base md:text-base" />
+                  <p id="meta-ajuda" className="text-sm text-muted-foreground">Quando a festa chega a esse número, o app chama todo mundo para a foto da galera. Use 0 para desligar.</p></Field>
+                <Field className="gap-2"><FieldLabel htmlFor="inicio-contagem">Início da festa</FieldLabel><Input id="inicio-contagem" value={inicioContagem} onChange={(e) => setInicioContagem(e.target.value)} type="datetime-local" required className="h-12 bg-background px-3 text-base md:text-base" /></Field>
+                <Field className="gap-2"><FieldLabel htmlFor="fim-contagem">Fim da festa</FieldLabel><Input id="fim-contagem" value={fimContagem} onChange={(e) => setFimContagem(e.target.value)} type="datetime-local" min={inicioContagem || undefined} required className="h-12 bg-background px-3 text-base md:text-base" /></Field>
+                <p className="text-sm text-muted-foreground sm:col-span-2">Horário de Brasília. Na última hora, o Início mostra o botão Voltar pra casa.</p>
                 <Button size="action" type="submit" disabled={ocupado} className="sm:col-span-2 sm:justify-self-start">Salvar ajustes</Button>
               </form>
-              <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-border pt-4">
-                <p className="text-sm text-muted-foreground">
-                  {estado.ajustes.reservaLiberada
-                    ? `Reserva liberada · ${num(estado.ajustes.estoqueLitros + RESERVA_LITROS)} L no total`
-                    : `${RESERVA_LITROS} L em reserva`}
-                </p>
-                {!estado.ajustes.reservaLiberada && (
-                  <Button type="button" variant="outline" size="touch" disabled={ocupado} onClick={liberarReserva}>
-                    Liberar {RESERVA_LITROS} L
-                  </Button>
-                )}
-              </div>
             </CardContent>
           </Card>
         <Card className="min-w-0 border border-border ring-0 lg:col-start-2 lg:row-span-2 lg:row-start-1" role="region" aria-labelledby="copos-admin">
-          <CardHeader><h2 ref={tituloCopos} id="copos-admin" tabIndex={-1} className="text-lg font-semibold">Copos registrados</h2><p className="text-muted-foreground">Mais recentes primeiro.</p></CardHeader>
+          <CardHeader><h2 ref={tituloCopos} id="copos-admin" tabIndex={-1} className="text-lg font-semibold">Drinks registrados</h2><p className="text-muted-foreground">Mais recentes primeiro.</p></CardHeader>
           <CardContent>
             {estado.copos.length ? <ul id="registros-admin" className="divide-y divide-border">
               {(listaCompleta ? estado.copos : estado.copos.slice(0, 10)).map((copo) => (
@@ -557,17 +507,19 @@ export default function Admin() {
                     <p className="wrap-anywhere text-sm font-medium">{copo.nome}</p>
                     <p className="text-xs text-muted-foreground tabular-nums">
                       <time dateTime={copo.criadoEm}>{hora(copo.criadoEm)}</time>
-                      {" · ≈ "}{num(copo.volumeMl ?? estado.ajustes.copoMl)} ml
                     </p>
-                    {copo.fotoOculta && <p className="text-xs text-muted-foreground">Selfie oculta</p>}
+                    {copo.fotoOculta && <p className="text-xs text-muted-foreground">Foto oculta</p>}
                   </div>
-                  <Button size="touch" type="button" variant="ghost" aria-label={`Corrigir copo de ${copo.nome}`}
-                    disabled={ocupado} className="size-11 shrink-0 px-0"
-                    onClick={(e) => abrirEdicao(copo, e.currentTarget)}><Pencil className="size-4" aria-hidden="true" /></Button>
-                  <Button size="touch" type="button" variant="ghost" aria-label={`Apagar copo de ${copo.nome}`} disabled={ocupado} className="size-11 px-0 text-error hover:text-error" onClick={(e) => abrirExclusao({ tipo: "copo", copo }, e.currentTarget)}><Trash2 className="size-5" aria-hidden="true" /></Button>
+                  {copo.foto && (
+                    <Button size="touch" type="button" variant="ghost" aria-label={`${copo.fotoOculta ? "Mostrar" : "Ocultar"} foto de ${copo.nome}`}
+                      disabled={ocupado} className="size-11 shrink-0 px-0" onClick={() => alternarFoto(copo)}>
+                      {copo.fotoOculta ? <Eye className="size-4" aria-hidden="true" /> : <EyeOff className="size-4" aria-hidden="true" />}
+                    </Button>
+                  )}
+                  <Button size="touch" type="button" variant="ghost" aria-label={`Apagar drink de ${copo.nome}`} disabled={ocupado} className="size-11 px-0 text-error hover:text-error" onClick={(e) => abrirExclusao({ tipo: "copo", copo }, e.currentTarget)}><Trash2 className="size-5" aria-hidden="true" /></Button>
                 </li>
               ))}
-            </ul> : <Empty className="border-0 p-4 md:p-4"><EmptyHeader><EmptyDescription>Nenhum copo registrado ainda.</EmptyDescription></EmptyHeader></Empty>}
+            </ul> : <Empty className="border-0 p-4 md:p-4"><EmptyHeader><EmptyDescription>Nenhum drink registrado ainda.</EmptyDescription></EmptyHeader></Empty>}
             {estado.copos.length > 10 && <Button variant="ghost" size="touch" aria-expanded={listaCompleta} aria-controls="registros-admin" className="mt-2 px-2" onClick={() => setListaCompleta(!listaCompleta)}>{listaCompleta ? "Ver menos registros" : `Ver os ${num(estado.copos.length)} registros`}</Button>}
           </CardContent>
         </Card>
@@ -713,35 +665,6 @@ export default function Admin() {
               <Button type="button" size="touch" onClick={() => void copiarCodigoRecuperacao()}>
                 {codigoCopiado ? "Código copiado" : "Copiar código"}
               </Button>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
-
-      <Dialog open={emEdicao !== null} onOpenChange={(aberto) => { if (!aberto && !ocupado) setEmEdicao(null); }}>
-        <DialogContent finalFocus={gatilho} showCloseButton={!ocupado}>
-          {emEdicao && (
-            <>
-              <DialogTitle>Corrigir registro</DialogTitle>
-              <DialogDescription>{emEdicao.nome} · {hora(emEdicao.criadoEm)}</DialogDescription>
-              <form key={emEdicao.id} className="space-y-4" onSubmit={corrigirCopo} aria-busy={ocupado}>
-                <Field className="gap-2">
-                  <FieldLabel htmlFor="volume-corrigido">Volume deste copo (ml)</FieldLabel>
-                  <Input id="volume-corrigido" name="volumeMl" type="number" inputMode="decimal" min={1} max={MAX_VOLUME_REGISTRO_ML}
-                    step="any" required defaultValue={emEdicao.volumeMl ?? estado.ajustes.copoMl}
-                    className="h-11 text-base md:text-base" disabled={ocupado} />
-                </Field>
-                {emEdicao.foto && (
-                  <label htmlFor="ocultar-selfie" className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg border border-border p-3">
-                    <Checkbox id="ocultar-selfie" checked={fotoOculta} onCheckedChange={setFotoOculta} disabled={ocupado} />
-                    <span>Ocultar selfie no painel, feed e linha do tempo</span>
-                  </label>
-                )}
-                {mensagem?.erro && aviso}
-                <Button type="submit" size="touch" className="w-full" disabled={ocupado}>
-                  {ocupado && <Spinner aria-hidden="true" />}Salvar correção
-                </Button>
-              </form>
             </>
           )}
         </DialogContent>

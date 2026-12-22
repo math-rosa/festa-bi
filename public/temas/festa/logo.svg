@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <path d="M32 14 51 55H13L32 14Z" fill="#a78bfa" stroke="#1e2a3a" stroke-width="3.5" stroke-linejoin="round"/>
-  <circle cx="32" cy="12" r="5.5" fill="#fbcf4b" stroke="#1e2a3a" stroke-width="3.5"/>
-  <rect x="22.5" y="43" width="4.5" height="8" rx="1.2" fill="#1e2a3a"/>
-  <rect x="29.75" y="33" width="4.5" height="18" rx="1.2" fill="#1e2a3a"/>
-  <rect x="37" y="39" width="4.5" height="12" rx="1.2" fill="#1e2a3a"/>
-  <circle cx="13" cy="24" r="3" fill="#2dd4bf"/>
-  <circle cx="51" cy="24" r="3" fill="#f0568c"/>
-  <path d="m18 9 3 4M46 9l-3 4" stroke="#1e2a3a" stroke-width="3" stroke-linecap="round"/>
-  <path d="m8 36 4-2M56 36l-4-2" stroke="#fbcf4b" stroke-width="3.5" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none"><rect width="1024" height="1024" fill="#FFDA00"/><g transform="translate(200 850) rotate(-3) scale(.84)" fill="#101010" stroke="#101010" stroke-width="44" stroke-linejoin="round"><path d="M46 1Q44 -16 43 -57Q42 -98 40 -154Q38 -209 36 -273Q34 -336 32 -401Q30 -466 29 -523Q28 -581 27 -626Q26 -670 26 -692Q33 -694 84 -704Q134 -713 211 -725Q211 -696 212 -644Q212 -590 214 -525Q216 -460 220 -393Q233 -407 250 -419Q268 -431 288 -440Q308 -449 330 -454Q352 -459 374 -459Q430 -459 475 -434Q519 -409 544 -357Q570 -305 570 -224Q570 -121 515 -60Q461 0 372 0Q338 0 310 -10Q282 -20 263 -34Q244 -47 238 -57Q238 -48 239 -32Q240 -18 240 -5Q242 7 242 10Q186 10 136 8Q85 6 46 1ZM232 -189Q240 -185 253 -181Q266 -176 282 -174Q298 -171 312 -171Q355 -171 374 -188Q393 -204 393 -240Q393 -256 387 -270Q382 -284 369 -293Q356 -302 334 -302Q305 -302 284 -293Q263 -284 250 -272Q236 -260 229 -250Q229 -247 229 -241Q230 -235 230 -228Q230 -220 230 -212Q231 -204 231 -198Q232 -192 232 -189Z"/></g><path d="M576 290L532 176" stroke="#FF087A" stroke-width="84" stroke-linecap="round"/><path d="M669 264L696 115" stroke="#FF087A" stroke-width="84" stroke-linecap="round"/><path d="M759 300L866 178" stroke="#FF087A" stroke-width="84" stroke-linecap="round"/></svg>

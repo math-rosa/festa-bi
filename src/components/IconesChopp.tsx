@@ -1,23 +1,24 @@
-import { useId, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Beer, Martini, PartyPopper } from "lucide-react";
 import { TEMA } from "@/lib/tema";
 import { cn } from "@/lib/utils";
 
-// Conjunto de ícones CHOPP BI (direção "Lager de praia"): traço azul-marinho
-// arredondado, chope dourado e espuma creme. Todos em 32 × 32 e sem efeitos,
-// para conversarem com os ícones Lucide da navegação.
+// Conjunto de ícones do app: traço arredondado e cores do tema, em 32 × 32 e sem
+// efeitos, para conversarem com os ícones Lucide da navegação.
+const NOITE = TEMA.id === "festa";
 export const COR = {
-  tinta: "#1e2a3a",
-  ouro: "#f2a516",
-  ouroClaro: "#fde7b0",
-  espuma: "#fffdf7",
-  laranja: "#c2410c",
+  /** Traço dos ícones: no tema escuro acompanha a cor do texto (creme no fundo preto, preto no amarelo). */
+  tinta: NOITE ? "currentColor" : "#1e2a3a",
+  /** Traço e texto sobre preenchimentos claros (medalhas), em qualquer tema. */
+  tintaFixa: "#101010",
+  ouro: NOITE ? "#ffda00" : "#f2a516",
+  ouroClaro: NOITE ? "#ffda00" : "#fde7b0",
+  espuma: NOITE ? "#1f1d1a" : "#fffdf7",
+  laranja: NOITE ? "#ff087a" : "#c2410c",
   prata: "#cbd5e1",
   /** Bebida principal do tema: chope, drink rosado ou espumante. */
-  liquido: { chopp: "#f2a516", drinks: "#f06a99", festa: "#fbcf4b" }[TEMA.id],
-  liquidoClaro: { chopp: "#fde7b0", drinks: "#fbd3e0", festa: "#fff0b8" }[TEMA.id],
-  /** Vidro da garrafa que representa o estoque nos temas sem barril. */
-  garrafa: { chopp: "#a8682f", drinks: "#c22d68", festa: "#14b8a6" }[TEMA.id],
+  liquido: { chopp: "#f2a516", drinks: "#f06a99", festa: "#ff087a" }[TEMA.id],
+  liquidoClaro: { chopp: "#fde7b0", drinks: "#fbd3e0", festa: "#ff6fb0" }[TEMA.id],
 } as const;
 
 /** Ícone de linha (Lucide) da bebida, usado na navegação, no feed e nas medalhas. */
@@ -63,19 +64,8 @@ export function LogoChoppBi({
     );
   }
   if (TEMA.id === "festa") {
-    return (
-      <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" className={cn("shrink-0", className)}>
-        <path d="M32 14 51 55H13L32 14Z" fill={cor("#a78bfa")} stroke={t} strokeWidth="3.5" strokeLinejoin="round" />
-        <circle cx="32" cy="12" r="5.5" fill={cor("#fbcf4b")} stroke={t} strokeWidth="3.5" />
-        <rect x="22.5" y="43" width="4.5" height="8" rx="1.2" fill={t} />
-        <rect x="29.75" y="33" width="4.5" height="18" rx="1.2" fill={t} />
-        <rect x="37" y="39" width="4.5" height="12" rx="1.2" fill={t} />
-        <circle cx="13" cy="24" r="3" fill={monocromatico ? t : "#2dd4bf"} />
-        <circle cx="51" cy="24" r="3" fill={monocromatico ? t : "#f0568c"} />
-        <path d="m18 9 3 4M46 9l-3 4" stroke={t} strokeWidth="3" strokeLinecap="round" />
-        <path d="m8 36 4-2M56 36l-4-2" stroke={monocromatico ? t : "#fbcf4b"} strokeWidth="3.5" strokeLinecap="round" />
-      </svg>
-    );
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src="/temas/festa/logo.svg" alt="" className={cn("shrink-0 rounded-[22%]", className)} />;
   }
   return (
     <svg viewBox="0 0 64 64" fill="none" aria-hidden="true" className={cn("shrink-0", className)}>
@@ -117,19 +107,6 @@ export function CopoTema({ espessura = 2 }: { espessura?: number }) {
       <path d="M16 20.2V28M11 28h10" {...t} />
       <path d="M14.5 12.2v.1M17.4 14.6v.1" stroke={COR.espuma} strokeWidth="1.8" strokeLinecap="round" />
     </>
-  );
-}
-
-/** Garrafa em coordenadas locais (12 × 28), o "barril" dos temas sem chopp. */
-const GARRAFA = "M4.4 1h3.2v7.2c0 1.6 3.4 2.6 3.4 6.4V25a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V14.6c0-3.8 3.4-4.8 3.4-6.4V1Z";
-
-function Garrafa({ x = 0, y = 0, escala = 1 }: { x?: number; y?: number; escala?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${escala})`}>
-      <path d={GARRAFA} fill={COR.garrafa} {...traco} strokeWidth={1.8 / escala} />
-      <path d="M1.4 16.5h9.2v5.5H1.4Z" fill={COR.espuma} />
-      <path d="M4.4 4.4h3.2" {...traco} strokeWidth={1.4 / escala} />
-    </g>
   );
 }
 
@@ -180,37 +157,6 @@ export function IconeCopos({ className = "size-8" }: { className?: string }) {
   );
 }
 
-/** O volume que já saiu do estoque: torneira de chope ou garrafa servindo, conforme o tema. */
-export function IconeLitros({ className = "size-8" }: { className?: string }) {
-  if (TEMA.id !== "chopp") return <GarrafaServindo className={className} />;
-  return (
-    <Svg className={className}>
-      {/* jato contínuo de chope */}
-      <path d="M20 16v13.5" stroke={COR.ouro} strokeWidth="3" strokeLinecap="round" />
-      {/* parede, cano e bico */}
-      <rect x="3" y="7" width="4" height="10" rx="1.4" fill={COR.prata} {...traco} />
-      <path d="M7 10h11a4 4 0 0 1 4 4v1.5h-4V14H7Z" fill={COR.espuma} {...traco} />
-      {/* alavanca */}
-      <path d="M12.5 10V5.5" {...traco} strokeWidth={2.2} />
-      <rect x="10.4" y="1.8" width="4.2" height="5.6" rx="2.1" fill={COR.laranja} stroke={COR.tinta} strokeWidth="1.6" />
-    </Svg>
-  );
-}
-
-/** Garrafa inclinada servindo no copo. */
-function GarrafaServindo({ className }: { className?: string }) {
-  return (
-    <Svg className={className}>
-      <path d="M8.5 13.5V20" stroke={COR.liquido} strokeWidth="2.6" strokeLinecap="round" />
-      <g transform="translate(6.6 13.6) rotate(-118) scale(0.82)">
-        <g transform="translate(-6 0)"><Garrafa /></g>
-      </g>
-      <path d="M3.8 22.5h9.4l-.5 4.3a1.8 1.8 0 0 1-1.8 1.6H6.1a1.8 1.8 0 0 1-1.8-1.6l-.5-4.3Z" fill={COR.liquido} />
-      <path d="M3 18.5h11l-.9 8.2a2 2 0 0 1-2 1.8H5.9a2 2 0 0 1-2-1.8L3 18.5Z" {...traco} />
-    </Svg>
-  );
-}
-
 export function IconeRitmo({ className = "size-8" }: { className?: string }) {
   return (
     <Svg className={className}>
@@ -245,41 +191,6 @@ export function IconeParticipantes({ className = "size-8" }: { className?: strin
   );
 }
 
-/** Barril deitado em vista 3/4: corpo em profundidade e tampo de frente. */
-function BarrilDeitado({ x, y, r = 5.8 }: { x: number; y: number; r?: number }) {
-  const fundo = { x: x + 3.6, y: y - 2.6 };
-  const corpo = `M${x} ${y}L${fundo.x} ${fundo.y}`;
-  return (
-    <g>
-      <path d={corpo} stroke={COR.tinta} strokeWidth={2 * r + 3.4} strokeLinecap="round" />
-      <path d={corpo} stroke="#a8682f" strokeWidth={2 * r} strokeLinecap="round" />
-      <circle cx={x} cy={y} r={r} fill="#d9a066" stroke={COR.tinta} strokeWidth="1.7" />
-      <circle cx={x} cy={y} r={r - 1.9} stroke="#8a5528" strokeWidth="1.2" />
-      <path d={`M${x - 1.6} ${y - r + 2.3}V${y + r - 2.3}M${x + 1.6} ${y - r + 2.3}V${y + r - 2.3}`} stroke="#8a5528" strokeWidth="1" strokeLinecap="round" />
-    </g>
-  );
-}
-
-/** Três barris deitados e empilhados (dois embaixo, um em cima): o estoque de chope. */
-export function IconeEstoque({ className = "size-8" }: { className?: string }) {
-  if (TEMA.id !== "chopp") {
-    return (
-      <Svg className={className}>
-        <Garrafa x={1.6} y={6.4} escala={0.82} />
-        <Garrafa x={20.6} y={6.4} escala={0.82} />
-        <Garrafa x={10} y={2} />
-      </Svg>
-    );
-  }
-  return (
-    <Svg className={className}>
-      <BarrilDeitado x={7.8} y={24.2} />
-      <BarrilDeitado x={20.6} y={24.2} />
-      <BarrilDeitado x={14.2} y={13} />
-    </Svg>
-  );
-}
-
 export function IconeSino({ className = "size-8" }: { className?: string }) {
   return (
     <Svg className={className}>
@@ -302,14 +213,6 @@ export function IconeCoroa({ className = "size-8" }: { className?: string }) {
       <circle cx="16" cy="6" r="1.6" fill={COR.tinta} />
     </Svg>
   );
-}
-
-export function IconeUltimaRodada({ className = "size-8" }: { className?: string }) {
-  return <IconeSino className={className} />;
-}
-
-export function IconeLider({ className = "size-9" }: { className?: string }) {
-  return <IconeCoroa className={className} />;
 }
 
 /** Bandeira do time: mastro e flâmula dourada. */
@@ -356,22 +259,6 @@ export function IconeUltimaHora({ className = "size-9" }: { className?: string }
   );
 }
 
-export function IconeTorneira({ className = "size-11" }: { className?: string }) {
-  if (TEMA.id !== "chopp") return <IconeRegistroChopp className={className} />;
-  return (
-    <Svg className={className}>
-      <path d="M4 5h11v4H9.5" {...traco} />
-      <path d="M8 3v8" stroke={COR.laranja} strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M12 9v3.5" {...traco} />
-      <path d="M12 14v2" stroke={COR.ouro} strokeWidth="2" strokeLinecap="round" />
-      <path d="M8.6 20h11.8v5a3 3 0 0 1-3 3h-5.8a3 3 0 0 1-3-3v-5Z" fill={COR.ouro} />
-      <path d="M8 17.5h13V25a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-7.5Z" {...traco} />
-      <path d="M21 19.5h2a2 2 0 0 1 2 2v1.5a2 2 0 0 1-2 2h-2" {...traco} />
-      <path d="M8.2 19.4c1.6.9 3.1-.4 4.4.2 1.5.7 3-.4 4.4.1 1.4.5 2.7-.2 3.9-.4" stroke={COR.tinta} strokeWidth="1.4" strokeLinecap="round" />
-    </Svg>
-  );
-}
-
 export function MedalhaPosicao({ posicao }: { posicao: number }) {
   const cores: Record<number, { fundo: string; fita: string }> = {
     1: { fundo: COR.ouro, fita: COR.laranja },
@@ -388,13 +275,13 @@ export function MedalhaPosicao({ posicao }: { posicao: number }) {
   }
   return (
     <svg viewBox="0 0 28 32" fill="none" aria-hidden="true" className="mx-auto size-6 shrink-0">
-      <path d="M8.5 2h4.2l2 8h-4.2L8.5 2Zm11 0h-4.2l-2 8h4.2l2-8Z" fill={estilo.fita} stroke={COR.tinta} strokeWidth="1.2" strokeLinejoin="round" />
-      <circle cx="14" cy="19" r="9.5" fill={estilo.fundo} stroke={COR.tinta} strokeWidth="1.8" />
+      <path d="M8.5 2h4.2l2 8h-4.2L8.5 2Zm11 0h-4.2l-2 8h4.2l2-8Z" fill={estilo.fita} stroke={COR.tintaFixa} strokeWidth="1.2" strokeLinejoin="round" />
+      <circle cx="14" cy="19" r="9.5" fill={estilo.fundo} stroke={COR.tintaFixa} strokeWidth="1.8" />
       <text
         x="14"
         y="23"
         textAnchor="middle"
-        fill={COR.tinta}
+        fill={COR.tintaFixa}
         fontSize="11.5"
         fontWeight="800"
         fontFamily="system-ui, sans-serif"
@@ -405,69 +292,7 @@ export function MedalhaPosicao({ posicao }: { posicao: number }) {
   );
 }
 
-/**
- * Fileira de barris do estoque (gráfico de unidades), ou de garrafas nos temas sem
- * chopp: cada unidade vale `litrosPorBarril`. As cheias vêm coloridas, o parcial preenchido de baixo
- * para cima e os vazios só no contorno claro.
- */
-export function BarrisEstoque({
-  restante,
-  total,
-  litrosPorBarril = 10,
-  className,
-}: {
-  restante: number;
-  total: number;
-  litrosPorBarril?: number;
-  className?: string;
-}) {
-  const id = useId();
-  const quantidade = Math.max(1, Math.ceil(total / litrosPorBarril));
-  return (
-    <div aria-hidden="true" className={cn("flex items-center", className)}>
-      {Array.from({ length: quantidade }, (_, i) => {
-        const capacidade = Math.min(litrosPorBarril, total - i * litrosPorBarril);
-        const nivel = Math.max(0, Math.min(1, (restante - i * litrosPorBarril) / capacidade));
-        const clip = `${id}-b${i}`;
-        if (TEMA.id !== "chopp") {
-          return (
-            <svg key={i} viewBox="0 0 24 28" fill="none" className="min-w-0 flex-1">
-              <defs>
-                <clipPath id={clip}>
-                  <rect x="0" y={27 - 26 * nivel} width="24" height={26 * nivel + 1} />
-                </clipPath>
-              </defs>
-              <g transform="translate(6 0)">
-                <path d={GARRAFA} className="fill-secondary stroke-border" strokeWidth="1.6" strokeLinejoin="round" />
-              </g>
-              {nivel > 0 && <g clipPath={`url(#${clip})`}><Garrafa x={6} /></g>}
-            </svg>
-          );
-        }
-        return (
-          <svg key={i} viewBox="0 0 24 24" fill="none" className="aspect-square min-w-0 flex-1">
-            <defs>
-              <clipPath id={clip}>
-                <rect x="0" y={24 - 24 * nivel} width="24" height={24 * nivel} />
-              </clipPath>
-            </defs>
-            <circle cx="12" cy="12" r="10" fill="#f6efe2" stroke="#dcc9a6" strokeWidth="1.6" />
-            {nivel > 0 && (
-              <g clipPath={`url(#${clip})`}>
-                <circle cx="12" cy="12" r="10" fill="#d9a066" />
-                <circle cx="12" cy="12" r="6.6" stroke="#8a5528" strokeWidth="1.2" />
-                <path d="M10 6.6v10.8M14 6.6v10.8" stroke="#8a5528" strokeWidth="1" strokeLinecap="round" />
-                <circle cx="12" cy="12" r="10" stroke={COR.tinta} strokeWidth="1.8" />
-              </g>
-            )}
-          </svg>
-        );
-      })}
-    </div>
-  );
-}
-
-// ---- Ícones dos botões de registro (tipo e nível do copo)
+// ---- Ícones dos botões de registro (tipo de registro)
 
 const AGUA = "#9ad4f0";
 
@@ -482,10 +307,10 @@ export function Brinde() {
   );
 }
 
-/** Item principal do tema: caneca de chopp, copo com gelo ou duas taças brindando. */
+/** Item principal do tema: caneca de chopp, copo com gelo ou taça de drink. */
 export function IconeRegistroChopp({ className = "size-7" }: { className?: string }) {
   if (TEMA.id === "drinks") return <Svg className={className}><CopoTema /></Svg>;
-  if (TEMA.id === "festa") return <Svg className={className}><Brinde /></Svg>;
+  if (TEMA.id === "festa") return <IconeRegistroDrink className={className} />;
   return (
     <Svg className={className}>
       <path d="M22 13h2.6a2.6 2.6 0 0 1 2.6 2.6v4.8a2.6 2.6 0 0 1-2.6 2.6H22" {...traco} />
@@ -513,10 +338,10 @@ export function IconeRegistroDrink({ className = "size-7" }: { className?: strin
   return (
     <Svg className={className}>
       <path d="M19 3.5 16.4 13" {...traco} />
-      <path d="M8.5 10.5h15L16 19.5 8.5 10.5Z" fill="#f2836b" />
+      <path d="M8.5 10.5h15L16 19.5 8.5 10.5Z" fill={NOITE ? COR.liquido : "#f2836b"} />
       <path d="M5.5 7h21L16 19.5 5.5 7Z" {...traco} />
       <path d="M16 19.5V27M11 28h10" {...traco} />
-      <circle cx="24.5" cy="6.5" r="3.4" fill="#c5e063" {...traco} strokeWidth={1.6} />
+      <circle cx="24.5" cy="6.5" r="3.4" fill={NOITE ? COR.liquido : "#c5e063"} {...traco} strokeWidth={1.6} />
     </Svg>
   );
 }
@@ -529,30 +354,6 @@ export function IconeRegistroFoto({ className = "size-7" }: { className?: string
       <circle cx="16" cy="17" r="5" fill={COR.espuma} {...traco} />
       <circle cx="16" cy="17" r="2" fill={COR.ouro} />
       <path d="M23.5 12.5h1" {...traco} />
-    </Svg>
-  );
-}
-
-/** Copo pilsner pela metade, cheio ou transbordando de espuma (nível do chopp). */
-export function IconeNivelCopo({ nivel, className = "size-7" }: { nivel: "meio" | "normal" | "super"; className?: string }) {
-  const id = useId();
-  const copo = "M9 7h14l-2 19a2.4 2.4 0 0 1-2.4 2.1h-5.2A2.4 2.4 0 0 1 11 26L9 7Z";
-  const topo = nivel === "meio" ? 17.5 : 11;
-  return (
-    <Svg className={className}>
-      <clipPath id={id}><path d={copo} /></clipPath>
-      <g clipPath={`url(#${id})`}>
-        <rect x="0" y={topo} width="32" height="32" fill={COR.liquido} />
-        <rect x="0" y={topo - 3.5} width="32" height="3.6" fill={TEMA.id === "chopp" ? COR.espuma : COR.liquidoClaro} />
-      </g>
-      <path d={copo} {...traco} />
-      {nivel === "super" && (
-        <path
-          d="M6.6 8.4c-.6-2.4 1.2-4.4 3.5-4 .8-2 3.1-3 5.2-2.2 1.5-1.2 3.8-1.1 5.1.4 2.1-.2 3.9 1.5 3.7 3.6.8.8 1 2 .4 3h-2.1v4.3a1.4 1.4 0 0 1-2.8 0v-3.9c-.9.6-2 .6-2.9 0-1 .7-2.4.7-3.3-.1-1.1.7-2.6.5-3.4-.4H7.4c-.4-.2-.7-.4-.8-.7Z"
-          fill={COR.espuma} {...traco} strokeWidth={1.7}
-        />
-      )}
-      {nivel === "meio" && <path d="M10 12.5h12" stroke={COR.tinta} strokeWidth={1.3} strokeDasharray="1.6 1.8" opacity={0.45} />}
     </Svg>
   );
 }

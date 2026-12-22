@@ -5,7 +5,7 @@ import { BarChart3, Camera, Images, Maximize, Minimize2, Pause, Play, Sparkles }
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { AvatarPessoa } from "@/components/AvatarPessoa";
 import { IconeReacao } from "@/components/IconesReacoes";
-import { LogoChoppBi } from "@/components/IconesChopp";
+import { Marca } from "@/components/Marca";
 import { Button } from "@/components/ui/button";
 import { lerResposta, num } from "@/lib/cliente";
 import { miniaturaFoto } from "@/lib/miniaturas";
@@ -165,8 +165,7 @@ export function ApresentacaoTelao({ children, dados, offline, sair, telaCheia }:
     <>
       <header className={cn("flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2", pronto ? "pb-[0.2em]" : "border-b border-border pb-2")}>
         <div className="flex items-center gap-2.5">
-          <LogoChoppBi className="size-[2.4em] shrink-0" />
-          <h1 className="font-display text-[1.6em] leading-none font-bold tracking-tight">{TEMA.nomeApp}</h1>
+          <h1><Marca className="w-[9em]" /></h1>
           {offline && <span role="status" className="text-xs font-medium text-error">Sem conexão</span>}
         </div>
         <div className={cn("flex flex-wrap items-center justify-end gap-2 transition-opacity duration-700 has-[:focus-visible]:opacity-100",
@@ -211,12 +210,12 @@ export function ApresentacaoTelao({ children, dados, offline, sair, telaCheia }:
       </header>
       {dados ? (
         <div className="relative min-h-0 flex-1">
-          {cena.id === "painel" && <PainelTelao dados={dados} aoVivo={montarAoVivo(dados.feed, recados, eventos)} pausado={pausada} />}
+          {cena.id === "painel" && <PainelTelao dados={dados} aoVivo={montarAoVivo(dados.momentos, recados, eventos)} pausado={pausada} />}
           {cena.id === "destaque" && destaque && <DestaqueTelao foto={destaque} />}
           {cena.id === "fotos" && <MuralFotos fotos={fotos} carregando={carregando} pausada={pausada} />}
         </div>
       ) : children}
-      {dados && <AvisoNovoCopo feed={dados.feed} />}
+      {dados && <AvisoNovoBrinde momentos={dados.momentos} />}
       <TransicaoChopp fase={transicao?.fase ?? null} titulo={tituloTransicao} />
     </>
   );
@@ -262,22 +261,21 @@ function useFotosTelao(ativa: boolean) {
   return { ...feed, carregando };
 }
 
-const ICONE_EVENTO: Record<EventoFeed["tipo"], string> = { primeiro: "🚀", podio: "🏆", "virada-time": "🔥", estoque: TEMA.emoji.estoque };
+const ICONE_EVENTO: Record<EventoFeed["tipo"], string> = { primeiro: "🚀", podio: "🏆", "virada-time": "🔥", meta: "🎯", galera: "📸" };
 const ICONE_RECADO: Record<string, string> = { agua: "💧", drink: "🍹", foto: "📸" };
 
-/** Junta viradas, marcos, copos e recados numa linha do tempo, do mais recente para o mais antigo. */
-function montarAoVivo(copos: Dashboard["feed"], recados: ItemFeed[], eventos: EventoFeed[]): ItemAoVivo[] {
+/** Junta viradas, meta, brindes e recados numa linha do tempo, do mais recente para o mais antigo. */
+function montarAoVivo(momentos: Dashboard["momentos"], recados: ItemFeed[], eventos: EventoFeed[]): ItemAoVivo[] {
   const itens: ItemAoVivo[] = [
     ...eventos.map((e) => ({ id: `evento-${e.id}`, icone: ICONE_EVENTO[e.tipo] ?? "📣", texto: e.texto, criadoEm: e.criadoEm, destaque: true })),
-    ...copos.map((c) => ({
-      id: `copo-${c.id}`, icone: TEMA.emoji.copo, nome: c.nome, foto: c.foto, criadoEm: c.criadoEm,
-      texto: `${c.nome} pegou o ${num(c.n)}º copo`,
+    ...momentos.filter((m) => m.tipo === "chopp").map((m) => ({
+      id: `copo-${m.id}`, icone: TEMA.emoji.copo, nome: m.nome, foto: m.foto, criadoEm: m.criadoEm, texto: `${m.nome} brindou`,
     })),
     ...recados.flatMap((r) => {
       if (r.tipo !== "mensagem") return [];
       const tipo = r.tipoPublicacao ?? "";
-      const texto = tipo === "agua" ? `${r.nome} se hidratou com um copo de água`
-        : tipo === "drink" ? `${r.nome} pegou um drink`
+      const texto = tipo === "agua" ? `${r.nome} brindou com água`
+        : tipo === "drink" ? `${r.nome} brindou`
         : r.texto ? `${r.nome}: “${r.texto}”`
         : `${r.nome} postou uma foto`;
       return [{ id: `recado-${r.id}`, icone: ICONE_RECADO[tipo] ?? (r.foto ? "📸" : "💬"), nome: r.nome, foto: r.avatar, criadoEm: r.criadoEm, texto }];
@@ -294,7 +292,7 @@ function ReacoesFoto({ foto, ignorar, className }: { foto: ItemFeed; ignorar?: s
   return (
     <ul aria-label="Reações à foto" className={cn("flex flex-wrap gap-[0.5em]", className)}>
       {reacoes.map(({ tipo, label }) => (
-        <li key={tipo} className="flex items-center gap-[0.4em] rounded-full bg-white/90 px-[0.8em] py-[0.3em] text-[1.05em] font-medium text-tinta tabular-nums">
+        <li key={tipo} className="flex items-center gap-[0.4em] rounded-full bg-card/90 px-[0.8em] py-[0.3em] text-[1.05em] font-medium text-foreground tabular-nums">
           <IconeReacao tipo={tipo} className="size-[1.4em]" /> {label} <strong>{num(foto.contagens[tipo])}</strong>
         </li>
       ))}
@@ -336,7 +334,7 @@ function MuralFotos({ fotos, carregando, pausada }: { fotos: ItemFeed[]; carrega
   return (
     <section aria-labelledby="fotos-telao" className={cn("grid h-full gap-[0.8em]", gradeMural(qtd))}>
       <h2 id="fotos-telao" className="sr-only">Fotos do feed</h2>
-      <figure className={cn("relative min-h-0 overflow-hidden rounded-[1.4em] bg-tinta", qtd > 0 && "row-span-2")}>
+      <figure className={cn("relative min-h-0 overflow-hidden rounded-[1.4em] bg-black", qtd > 0 && "row-span-2")}>
         <div key={foto.id} className="absolute inset-0 motion-safe:animate-in motion-safe:fade-in motion-safe:duration-700">
           {/* fundo desfocado da própria foto: preenche as sobras sem cortar o rosto */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -366,7 +364,7 @@ function MuralFotos({ fotos, carregando, pausada }: { fotos: ItemFeed[]; carrega
         if (!item?.foto) return <div key={vaga} />;
         const total = Object.values(item.contagens).reduce((soma, n) => soma + n, 0);
         return (
-          <figure key={vaga} className="relative min-h-0 overflow-hidden rounded-[1.1em] bg-tinta">
+          <figure key={vaga} className="relative min-h-0 overflow-hidden rounded-[1.1em] bg-black">
             <div key={item.id} className="telao-vira absolute inset-0" style={{ animationDelay: `${vaga * 70}ms` }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={miniaturaFoto(item.foto, "feed")} alt={`Foto publicada por ${item.nome}`} className="size-full object-cover" />
@@ -386,7 +384,7 @@ function DestaqueTelao({ foto }: { foto: ItemFeed }) {
   const votos = foto.contagens["foto-capa"] ?? 0;
   const legenda = legendaDe(foto);
   return (
-    <section aria-labelledby="destaque-telao" className="relative grid h-full grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-[1.4em] bg-tinta text-white">
+    <section aria-labelledby="destaque-telao" className="relative grid h-full grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-hidden rounded-[1.4em] bg-black text-white">
       {foto.foto && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={miniaturaFoto(foto.foto, "feed")} alt="" aria-hidden="true" className="absolute inset-0 size-full scale-110 object-cover opacity-45 blur-3xl" />
@@ -416,12 +414,12 @@ function DestaqueTelao({ foto }: { foto: ItemFeed }) {
   );
 }
 
-/** Quando alguém registra um copo, aparece um aviso no canto da TV com a selfie. */
-function AvisoNovoCopo({ feed }: { feed: Dashboard["feed"] }) {
-  const id = feed[0]?.id ?? null;
-  const ultimo = useEffectEvent(() => feed[0] ?? null);
+/** Quando alguém publica uma foto, aparece um aviso no canto da TV. */
+function AvisoNovoBrinde({ momentos }: { momentos: Dashboard["momentos"] }) {
+  const id = momentos.at(-1)?.id ?? null;
+  const ultimo = useEffectEvent(() => momentos.at(-1) ?? null);
   const conhecido = useRef<string | null | undefined>(undefined);
-  const [aviso, setAviso] = useState<Dashboard["feed"][number] | null>(null);
+  const [aviso, setAviso] = useState<Dashboard["momentos"][number] | null>(null);
   useEffect(() => {
     // O primeiro valor é o que já existia ao abrir o telão: só avisa o que chegar depois.
     const anterior = conhecido.current;
@@ -438,12 +436,12 @@ function AvisoNovoCopo({ feed }: { feed: Dashboard["feed"] }) {
   if (!aviso) return null;
   return (
     <div role="status" key={aviso.id}
-      className="telao-aviso fixed right-[1.4em] bottom-[4.4em] z-[70] flex max-w-[24em] text-[1.25em] items-center gap-[0.9em] overflow-hidden rounded-[1.2em] border-2 border-cerveja bg-card p-[0.8em] pr-[1.4em] shadow-[0_1em_2.5em_-0.6em_rgba(90,45,0,0.45)]">
+      className="telao-aviso fixed right-[1.4em] bottom-[4.4em] z-[70] flex max-w-[24em] text-[1.25em] items-center gap-[0.9em] overflow-hidden rounded-[1.2em] border-2 border-cerveja bg-card p-[0.8em] pr-[1.4em] shadow-[0_1em_2.5em_-0.6em_rgba(0,0,0,0.5)]">
       <AvatarPessoa foto={aviso.foto} nome={aviso.nome} className="size-[4em] ring-[0.2em] ring-cerveja" classNameIniciais="bg-secondary text-[1.2em] font-bold text-foreground" />
       <div className="min-w-0">
         <p className="text-[1em] font-semibold text-primary">Saúde! {TEMA.emoji.brinde}</p>
         <p className="truncate font-display text-[1.5em] leading-tight font-bold">{aviso.nome}</p>
-        <p className="text-[1.05em] text-muted-foreground">pegou o {num(aviso.n)}º copo{aviso.area ? ` · ${aviso.area}` : ""}</p>
+        <p className="text-[1.05em] text-muted-foreground">{aviso.tipo === "foto" ? "postou uma foto" : aviso.tipo === "agua" ? "brindou com água" : "brindou"}{aviso.area ? ` · ${aviso.area}` : ""}</p>
       </div>
     </div>
   );

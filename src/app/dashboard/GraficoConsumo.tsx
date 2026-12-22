@@ -8,7 +8,7 @@ import { HORARIO_FESTA, INTERVALO_SERIE_MIN } from "@/lib/config";
 import type { Dashboard } from "@/lib/stats";
 import { useMovimentoReduzido } from "@/lib/useMovimentoReduzido";
 
-const configuracaoGrafico = { acumulado: { label: "Copos", color: "var(--primary)" } };
+const configuracaoGrafico = { acumulado: { label: "Brindes", color: "var(--primary)" } };
 const acompanharHorario = matchByDataKey("t");
 const diaFesta = new Intl.DateTimeFormat("pt-BR", { timeZone: HORARIO_FESTA.fuso, day: "2-digit", month: "2-digit" });
 const horaFesta = new Intl.DateTimeFormat("pt-BR", { timeZone: HORARIO_FESTA.fuso, hour: "2-digit", minute: "2-digit" });
@@ -73,7 +73,7 @@ export default function GraficoConsumo({ serie, semDica = false }: { serie: Dash
     const primeiro = serie[0];
     if (!primeiro) return serie;
     const t = new Date(Date.parse(primeiro.t) - INTERVALO_SERIE_MIN * 60_000).toISOString();
-    return [{ t, copos: 0, acumulado: 0, litros: 0 }, ...serie];
+    return [{ t, brindes: 0, acumulado: 0 }, ...serie];
   }, [serie]);
   const primeiro = pontos[0];
   const ultimo = pontos.at(-1);
@@ -87,7 +87,7 @@ export default function GraficoConsumo({ serie, semDica = false }: { serie: Dash
   return (
     <ChartContainer
       config={configuracaoGrafico}
-      className="aspect-auto h-(--altura-grafico) w-full rounded-md focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring [&_.recharts-area-curve]:drop-shadow-[0_1px_2px_rgba(185,82,11,0.35)]"
+      className="aspect-auto h-(--altura-grafico) w-full rounded-md focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring [&_.recharts-area-curve]:drop-shadow-[0_1px_2px_rgba(0,0,0,0.35)]"
     >
       <AreaChart accessibilityLayer data={pontos} margin={{ top: 10, right: variosDias ? 38 : 12, left: 0, bottom: 0 }}>
         <CartesianGrid vertical={false} stroke="var(--border)" />

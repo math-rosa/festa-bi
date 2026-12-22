@@ -188,11 +188,11 @@ function Apresentacao({ dados, previa, retorno }: {
           {slide.tipo === "abertura" && (
             <div className="grid max-w-3xl justify-items-center gap-5 py-4 text-center">
               <p className="text-sm font-semibold tracking-widest text-primary uppercase">Retrospectiva da festa</p>
-              <h1 id="titulo-slide" className="text-[clamp(2.3rem,7vw,6rem)] leading-[0.96] font-bold tracking-tight">Da primeira rodada aos créditos</h1>
+              <h1 id="titulo-slide" className="text-[clamp(2.3rem,7vw,6rem)] leading-[0.96] font-bold tracking-tight">Do primeiro brinde aos créditos</h1>
               <dl className="grid w-full max-w-xl grid-cols-3 gap-4 border-y border-border py-4">
                 {[
-                  ["Copos", num(dados.resumo.copos)],
-                  ["Litros", num(dados.resumo.litros, 1)],
+                  ["Brindes", num(dados.resumo.brindes)],
+                  ["Águas", num(dados.resumo.aguas)],
                   ["Participantes", num(dados.resumo.participantes)],
                 ].map(([rotulo, valor]) => (
                   <div key={rotulo}>
@@ -208,8 +208,8 @@ function Apresentacao({ dados, previa, retorno }: {
             <>
               <h1 id="titulo-slide" className="text-center text-3xl font-bold tracking-tight sm:text-5xl">Como começou · Como terminou</h1>
               <div className="grid w-full max-w-5xl grid-cols-2 gap-2 sm:gap-5">
-                <Quadro foto={slide.primeira} rotulo="Primeira selfie" />
-                <Quadro foto={slide.ultima} rotulo="Última selfie" />
+                <Quadro foto={slide.primeira} rotulo="Primeira foto" />
+                <Quadro foto={slide.ultima} rotulo="Última foto" />
               </div>
             </>
           )}
@@ -236,7 +236,7 @@ function Apresentacao({ dados, previa, retorno }: {
                     <AvatarPessoa foto={pessoa.foto} nome={pessoa.nome} className="size-12 sm:size-20" />
                     <div className="min-w-0">
                       <p className="wrap-anywhere font-bold sm:text-xl">{pessoa.nome}</p>
-                      <p className="wrap-anywhere text-sm text-muted-foreground">{pessoa.area} · {num(pessoa.bebidas)} {pessoa.bebidas === 1 ? "bebida" : "bebidas"}</p>
+                      <p className="wrap-anywhere text-sm text-muted-foreground">{pessoa.area} · {num(pessoa.brindes)} {pessoa.brindes === 1 ? "brinde" : "brindes"}</p>
                     </div>
                   </li>
                 ))}
@@ -276,7 +276,7 @@ function Quadro({ foto, rotulo, ampliada }: { foto: Foto; rotulo?: string; ampli
     <figure className="min-w-0 overflow-hidden rounded-xl border border-border bg-card">
       <picture className="block bg-secondary">
         <source media="(min-width: 1024px)" srcSet={foto.foto} />
-        <img src={miniaturaFoto(foto.foto, "feed")} alt={`Selfie de ${foto.nome}`} decoding="async"
+        <img src={miniaturaFoto(foto.foto, "feed")} alt={`Foto de ${foto.nome}`} decoding="async"
           className={cn("block w-full object-contain", rotulo || ampliada
             ? "h-[clamp(9rem,42dvh,28rem)]"
             : "h-[clamp(5rem,18dvh,19rem)] sm:h-[clamp(6rem,24dvh,19rem)] lg:h-[clamp(10rem,45dvh,27rem)]")} />

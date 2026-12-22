@@ -36,8 +36,9 @@ const PESSOAS = [
   ["Marina Castro", "Atendimento"], ["Nicolas Freitas", "Atendimento"], ["Olivia Prado", "Produto"],
   ["Paulo Henrique", "Financeiro"], ["Rafaela Nunes", "Financeiro"], ["Sérgio Bastos", "Outro"],
 ];
-// Peso de consumo: quem bebe mais aparece mais (pódio com diferença visível).
-const PESOS = [9, 4, 6, 2, 7, 11, 3, 5, 3, 4, 8, 2, 5, 3, 2, 4, 3, 6];
+// Quantos drinks e águas cada pessoa registra: o pódio fica com diferença visível.
+const DRINKS = [4, 2, 3, 1, 3, 6, 2, 3, 2, 2, 4, 1, 3, 2, 0, 2, 2, 3];
+const AGUAS = [3, 1, 3, 2, 2, 3, 1, 4, 1, 1, 2, 1, 2, 1, 4, 1, 2, 2];
 
 const CORES = [
   ["#f59e0b", "#7c2d12"], ["#22d3ee", "#1e3a8a"], ["#a78bfa", "#4c1d95"], ["#34d399", "#064e3b"],
@@ -45,19 +46,18 @@ const CORES = [
 ];
 
 const LEGENDAS = [
-  "Saúde, time!", "Primeira do dia", "KPI de hidratação batido", "Só mais uma", "Bora!",
-  "Esse dashboard tá subindo", "Refresh no copo", "Meta do trimestre: atingida", "Gelada demais",
-  "Quem paga a próxima?", "ETL: Extrair, Tomar, Levantar", "Outlier detectado", null, null, null, null,
+  "Saúde, time!", "Primeiro da noite", "A essa amizade", "Bora!", "Que noite boa", "Cheguei!",
+  "Esse merece foto", "Pra lembrar amanhã", "Olha essa turma", null, null, null, null,
 ];
 const MENSAGENS = [
   "Alguém viu o pessoal do Comercial? Já estão em primeiro 😂",
-  "O gráfico acumulado tá com cara de crescimento exponencial",
+  "Quem escolheu essa playlist merece um prêmio",
   "Quem trouxe o petisco de queijo é meu herói",
-  "Engenharia, cadê a performance?",
-  "Lembrete: tem água ali do lado do barril 💧",
-  "Esse painel deveria ir pra apresentação do board",
-  "Felipe tá pegando a liderança, alguém faz um deploy de freio",
-  "A previsão do estoque tá me deixando nervoso",
+  "Cadê o pessoal do karaokê?",
+  "Lembrete: tem água ali do lado do bar 💧",
+  "Foto da turma toda antes do bolo, hein?",
+  "Alguém divide o carro pra zona sul mais tarde?",
+  "Faltam poucos brindes pra meta da festa!",
 ];
 const REACOES = ["saude", "risada", "amei"];
 
@@ -72,7 +72,7 @@ async function gerarSelfie(nome, indice) {
     <rect width="720" height="900" fill="url(#g)"/>
     <circle cx="360" cy="360" r="190" fill="rgba(255,255,255,.18)"/>
     <text x="360" y="420" font-family="Segoe UI, Arial" font-weight="700" font-size="170" fill="#fff" text-anchor="middle">${iniciais(nome)}</text>
-    <text x="360" y="850" font-family="Segoe UI, Arial" font-size="34" fill="rgba(255,255,255,.85)" text-anchor="middle">copo #${indice + 1}</text>
+    <text x="360" y="850" font-family="Segoe UI, Arial" font-size="34" fill="rgba(255,255,255,.85)" text-anchor="middle">momento ${indice + 1}</text>
   </svg>`;
   const chave = `selfies/${Date.now()}-${randomUUID()}.jpg`;
   await sharp(Buffer.from(svg)).jpeg({ quality: 78 }).toFile(path.join(dir, "fotos", chave));
@@ -94,40 +94,41 @@ const participantes = PESSOAS.map(([nome, area], i) => ({
   criadoEm: new Date(inicio - (10 - (i % 10)) * 60_000).toISOString(),
 }));
 
-// Copos: distribuídos em 4 h, com ritmo crescendo ao longo da festa.
+// Drinks e águas espalhados pela festa, um a cada 20 min ou mais por pessoa.
 const copos = [];
-const contagem = new Map();
-const TOTAL_COPOS = 120;
-const somaPesos = PESOS.reduce((a, b) => a + b, 0);
-for (let i = 0; i < TOTAL_COPOS; i++) {
-  let alvo = rand() * somaPesos;
-  let idx = 0;
-  while ((alvo -= PESOS[idx]) > 0) idx++;
-  const p = participantes[idx];
-  const t = inicio + Math.sqrt(rand()) * (agora - inicio - 2 * 60_000);
-  const n = contagem.get(p.id) ?? 0;
-  contagem.set(p.id, n + 1);
-  const nivel = rand();
-  copos.push({
-    id: randomUUID(),
-    participanteId: p.id,
-    foto: null,
-    legenda: escolher(LEGENDAS),
-    volumeMl: nivel < 0.15 ? 150 : nivel > 0.85 ? 375 : 300,
-    criadoEm: new Date(t).toISOString(),
-    _nome: p.nome,
-  });
+const aguas = [];
+for (const [i, p] of participantes.entries()) {
+  const tipos = [];
+  for (let d = DRINKS[i], a = AGUAS[i]; d + a > 0;) {
+    if (d > 0) { tipos.push("drink"); d--; }
+    if (a > 0) { tipos.push("agua"); a--; }
+  }
+  const passo = (agora - inicio - 10 * 60_000) / tipos.length;
+  for (const [k, tipo] of tipos.entries()) {
+    const registro = {
+      id: randomUUID(),
+      participanteId: p.id,
+      foto: rand() < (tipo === "drink" ? 0.8 : 0.4) ? await gerarSelfie(p.nome, k) : null,
+      criadoEm: new Date(inicio + (k + 0.2 + rand() * 0.6) * passo).toISOString(),
+    };
+    if (tipo === "drink") copos.push({ ...registro, legenda: escolher(LEGENDAS) });
+    else aguas.push({ ...registro, texto: escolher(["Água!", "Pausa pra água", "Hidratando"]), tipoPublicacao: "agua", copoId: null });
+  }
 }
 copos.sort((a, b) => a.criadoEm.localeCompare(b.criadoEm));
 
-// Selfie em ~85% dos copos; numeração por participante segue a ordem cronológica.
-const numero = new Map();
-for (const c of copos) {
-  const n = numero.get(c.participanteId) ?? 0;
-  numero.set(c.participanteId, n + 1);
-  if (rand() < 0.85) c.foto = await gerarSelfie(c._nome, n);
-  delete c._nome;
+// Brindes em grupo: quase todos confirmados, com um convite esperando a primeira pessoa da lista.
+const marcacoes = [];
+for (const [i, c] of copos.entries()) {
+  if (i % 7 !== 3) continue;
+  for (const p of participantes.filter((x) => x.id !== c.participanteId).slice(i % 9, (i % 9) + 3)) {
+    marcacoes.push({ registroId: c.id, participanteId: p.id, criadoEm: c.criadoEm, confirmadaEm: new Date(Math.min(agora, Date.parse(c.criadoEm) + 120_000)).toISOString() });
+  }
 }
+const ultimoDeOutro = copos.filter((c) => c.participanteId !== participantes[0].id).at(-1);
+const convite = marcacoes.find((m) => m.registroId === ultimoDeOutro.id && m.participanteId === participantes[0].id);
+if (convite) convite.confirmadaEm = null;
+else marcacoes.push({ registroId: ultimoDeOutro.id, participanteId: participantes[0].id, criadoEm: ultimoDeOutro.criadoEm, confirmadaEm: null });
 
 // Foto de perfil: a última selfie de cada um, para metade dos participantes.
 for (const p of participantes) {
@@ -139,17 +140,17 @@ for (const p of participantes) {
   }
 }
 
-const mensagens = MENSAGENS.map((texto, i) => ({
+const mensagens = [...aguas, ...MENSAGENS.map((texto, i) => ({
   id: randomUUID(),
   participanteId: escolher(participantes).id,
   texto,
   copoId: null,
   criadoEm: new Date(inicio + ((i + 1) / (MENSAGENS.length + 1)) * (agora - inicio)).toISOString(),
-}));
-// Comentários espalhados pelos copos com foto (cerca de 40% deles, 1 a 2 cada).
+}))];
+// Comentários espalhados pelos registros com foto (cerca de 40% deles, 1 a 2 cada).
 const COMENTARIOS = [
   "Lenda!", "Vai com calma 😅", "Esse é dos meus", "Foto de LinkedIn", "Mais uma!",
-  "Saúde! 🍻", "Hidrata entre um e outro", "Esse ritmo vai pro relatório", "Kkkkk", "Cadê o convite pra mim?",
+  "Saúde! 🍻", "Hidrata entre um e outro", "Essa vai pro álbum", "Kkkkk", "Cadê o convite pra mim?",
 ];
 for (const c of copos.filter((x) => x.foto)) {
   if (rand() < 0.6) continue;
@@ -186,17 +187,21 @@ for (const [alvoTipo, alvo] of alvos) {
   }
 }
 
-// A janela da contagem acompanha os dados: começou há 4 h e termina daqui a 2h30,
-// para o copo "Esperado" da tela inicial já estar esvaziando.
+// A festa começou há 4 h e termina daqui a 2h30, com uma missão no ar.
 const ajustes = {
+  metaBrindes: 100,
+  missao: {
+    texto: "Brinde com alguém que você conheceu hoje",
+    inicio: new Date(agora - 60_000).toISOString(),
+    fim: new Date(agora + 14 * 60_000).toISOString(),
+  },
   inicioContagem: new Date(inicio).toISOString(),
   fimContagem: new Date(agora + 2.5 * HORA).toISOString(),
 };
-const banco = { participantes, copos, mensagens, reacoes, ajustes, inscricoesPush: [] };
+const banco = { participantes, copos, mensagens, reacoes, marcacoes, ajustes, inscricoesPush: [] };
 await fs.writeFile(path.join(dir, "db.json"), JSON.stringify(banco, null, 2));
 
-const litros = copos.reduce((s, c) => s + c.volumeMl, 0) / 1000;
 console.log(
-  `Banco local populado em ${dir}: ${participantes.length} participantes, ${copos.length} copos ` +
-    `(${litros.toFixed(1)} L), ${copos.filter((c) => c.foto).length} selfies, ${mensagens.length} mensagens, ${reacoes.length} reações.`,
+  `Banco local populado em ${dir}: ${participantes.length} participantes, ${copos.length} drinks, ${aguas.length} águas, ` +
+    `${marcacoes.length} marcações, ${mensagens.length - aguas.length} mensagens e ${reacoes.length} reações.`,
 );

@@ -1,10 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
 import { comAcessoEvento, festaEncerrada } from "@/lib/api";
+import { lerExtras, placarDoRegistro } from "@/lib/brindar";
 import { db } from "@/lib/db";
 import { apagarFotos, fotoUrl, salvarFoto } from "@/lib/fotos";
-import { avisarMudancaPodio } from "@/lib/notificacoes";
-import { ehDrink } from "@/lib/stats";
+import { avisarMarcados, avisarMudancaPodio } from "@/lib/notificacoes";
+import { valeBrinde } from "@/lib/stats";
 import { TIPOS_PUBLICACAO, type MensagemFeed, type TipoPublicacao } from "@/lib/types";
 
 const COOLDOWN_MENSAGEM_MS = 3000;
@@ -14,8 +15,9 @@ async function _POST(req: Request) {
   const eu = token ? await db.participantePorToken(token) : null;
   if (!eu) return Response.json({ erro: "Cadastre-se primeiro para participar do feed." }, { status: 401 });
   const { nome, area } = eu;
-  function confirmar(mensagem: MensagemFeed) {
-    return Response.json({ mensagem: {
+  async function confirmar(mensagem: MensagemFeed) {
+    const placar = mensagem.tipoPublicacao ? await placarDoRegistro(mensagem.id, mensagem.participanteId) : undefined;
+    return Response.json({ placar, mensagem: {
       ...mensagem, nome, area, copoId: mensagem.copoId ?? null, mensagemId: mensagem.mensagemId ?? null, foto: fotoUrl(mensagem.foto ?? null),
     } }, { status: 201 });
   }
@@ -25,7 +27,8 @@ async function _POST(req: Request) {
   const id = envio ? createHash("sha256").update(`feed:${eu.id}:${envio}`).digest("hex") : randomUUID();
   const anterior = envio ? await db.mensagemPorId(id) : null;
   if (anterior) return confirmar(anterior);
-  if ((await db.ajustes()).encerradaEm) return festaEncerrada();
+  const ajustes = await db.ajustes();
+  if (ajustes.encerradaEm) return festaEncerrada();
 
   const multipart = req.headers.get("content-type")?.startsWith("multipart/form-data");
   const form = multipart ? await req.formData().catch(() => null) : null;
@@ -49,7 +52,7 @@ async function _POST(req: Request) {
 
   const copoId = typeof corpo?.copoId === "string" && corpo.copoId.trim() ? corpo.copoId.trim() : null;
   if (copoId && !(await db.existeAlvo("copo", copoId))) {
-    return Response.json({ erro: "Este registro de copo não foi encontrado." }, { status: 404 });
+    return Response.json({ erro: "Este registro não foi encontrado." }, { status: 404 });
   }
   // Comentário em recado ou publicação: só no item principal (não existe resposta de comentário) e sem foto.
   const mensagemId = typeof corpo?.mensagemId === "string" && corpo.mensagemId.trim() ? corpo.mensagemId.trim().slice(0, 128) : null;
@@ -73,6 +76,9 @@ async function _POST(req: Request) {
     }
   }
 
+  const extras = tipoPublicacao ? await lerExtras(form, eu.id, ajustes, tipoPublicacao) : { marcados: [], missao: null };
+  if (extras instanceof Response) return extras;
+
   let chave: string | null = null;
   if (foto instanceof Blob) {
     const bytes = await sharp(await foto.arrayBuffer(), { limitInputPixels: 16_000_000 })
@@ -85,7 +91,7 @@ async function _POST(req: Request) {
   const descartar = () => chave ? apagarFotos([chave]).catch((erro) => console.error("[feed] falha ao descartar foto:", erro)) : Promise.resolve();
   let mensagem: MensagemFeed | null;
   try {
-    mensagem = await db.criarMensagem({ id, participanteId: eu.id, texto: textoBruto, copoId, mensagemId, foto: chave, tipoPublicacao });
+    mensagem = await db.criarMensagem({ id, participanteId: eu.id, texto: textoBruto, copoId, mensagemId, foto: chave, tipoPublicacao, missao: extras.missao }, extras.marcados);
   } catch (erro) {
     // Em caso de confirmação incerta, só descarte a imagem depois de consultar o registro.
     const leitura = await db.mensagemPorId(id).then((registro) => ({ registro })).catch(() => null);
@@ -102,7 +108,8 @@ async function _POST(req: Request) {
     return repetida ? confirmar(repetida) : festaEncerrada();
   }
   if (mensagem.foto !== chave) await descartar();
-  if (ehDrink(mensagem)) avisarMudancaPodio();
+  if (valeBrinde(mensagem)) avisarMudancaPodio();
+  avisarMarcados(extras.marcados, nome);
   return confirmar(mensagem);
 }
 
@@ -119,7 +126,7 @@ async function _DELETE(req: Request) {
   if (!mensagem) return Response.json({ erro: "Esta publicação não existe mais." }, { status: 404 });
   if (mensagem.participanteId !== eu.id) return Response.json({ erro: "Você só pode excluir o que publicou." }, { status: 403 });
   const apagada = await db.apagarMensagem(id);
-  if (apagada && ehDrink(apagada)) avisarMudancaPodio();
+  if (apagada && valeBrinde(apagada)) avisarMudancaPodio();
   if (apagada?.foto) await apagarFotos([apagada.foto]).catch((erro) => console.error("[feed] falha ao remover foto:", erro));
   return Response.json({ ok: Boolean(apagada) });
 }

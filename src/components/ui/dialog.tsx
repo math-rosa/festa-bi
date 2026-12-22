@@ -32,7 +32,7 @@ function DialogOverlay({
       data-slot="dialog-overlay"
       className={cn(
         "fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
-        "bg-[#1e2a3a]/55 motion-reduce:animate-none",
+        "bg-black/65 motion-reduce:animate-none",
         className
       )}
       {...props}

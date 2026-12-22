@@ -17,7 +17,8 @@ function restante(ms: number) {
 /** Banner da missão relâmpago lançada no /admin. Aparece no topo das telas da festa enquanto a missão vale. */
 export function MissaoRelampago() {
   const caminho = usePathname();
-  const oculto = caminho === "/" || caminho.startsWith("/admin") || caminho.startsWith("/retrospectiva");
+  // O Início e a tela Brindar já mostram a missão no próprio desenho.
+  const oculto = caminho === "/" || caminho === "/inicio" || caminho === "/copo" || caminho === "/premios" || caminho.startsWith("/admin") || caminho.startsWith("/retrospectiva");
   const [missao, setMissao] = useState<Missao | null>(null);
   const [desvio, setDesvio] = useState(0);
   const [agora, setAgora] = useState(0);
@@ -85,12 +86,12 @@ export function MissaoRelampago() {
       className="sticky top-0 z-40 border-b border-cerveja/60 bg-areia px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 text-foreground shadow-sm"
     >
       <div className="mx-auto flex max-w-[1280px] items-center gap-3">
-        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-cerveja text-foreground">
+        <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-cerveja text-tinta">
           <Zap className="size-5" />
         </span>
         <div role="status" className="min-w-0 flex-1">
           <p className="text-xs font-semibold tracking-wide text-primary uppercase">
-            Missão relâmpago · <span className="tabular-nums normal-case">{restante(faltam)}</span>
+            Missão relâmpago: vale 2 · <span className="tabular-nums normal-case">{restante(faltam)}</span>
           </p>
           <p className="wrap-anywhere text-sm/5 font-semibold sm:text-base">{missao.texto}</p>
         </div>

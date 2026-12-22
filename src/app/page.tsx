@@ -1,11 +1,10 @@
 "use client";
 
-import { TEMA } from "@/lib/tema";
 import { ArrowRight, Camera, CircleAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { LogoChoppBi } from "@/components/IconesChopp";
+import { Marca } from "@/components/Marca";
 import { AvisoRetrospectiva } from "@/components/AvisoRetrospectiva";
 import { CameraAvatar, type FotoAvatar } from "@/components/CameraAvatar";
 import { Creditos } from "@/components/Creditos";
@@ -21,7 +20,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { esquecerToken, idEnvio, lerResposta, salvarToken, useToken } from "@/lib/cliente";
 
 function destinoSeguro(bruto: string | null) {
-  if (bruto && ["/inicio", "/dashboard", "/copo", "/feed", "/video", "/linha-do-tempo", "/perfil"].includes(bruto)) return bruto;
+  if (bruto && ["/inicio", "/dashboard", "/copo", "/premios", "/feed", "/video", "/linha-do-tempo", "/perfil"].includes(bruto)) return bruto;
   return "/inicio";
 }
 
@@ -164,8 +163,7 @@ function CadastroConteudo() {
     <>
     <main inert={cameraAberta} className="mx-auto flex w-full max-w-[480px] flex-1 flex-col px-4 pt-4 pb-6 sm:px-6 sm:pt-10">
       <header className="flex items-center gap-2">
-        <LogoChoppBi className="size-8 shrink-0" />
-        <span className="text-sm font-bold tracking-tight">{TEMA.nomeApp}</span>
+        <Marca />
       </header>
 
       <div className="mt-2">
@@ -174,7 +172,7 @@ function CadastroConteudo() {
           <p className="mt-1 text-sm text-muted-foreground">Use o mesmo nome e time e informe o código enviado pela organização.</p>
         ) : !encerrada && (
           <p className="mt-1 text-sm text-muted-foreground [@media(max-height:640px)]:hidden">
-            Registre seus copos, poste selfies e acompanhe o ranking ao vivo.
+            Brinde com a galera, poste suas fotos e acompanhe o ranking ao vivo.
           </p>
         )}
       </div>

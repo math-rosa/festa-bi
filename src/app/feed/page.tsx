@@ -1,7 +1,7 @@
 "use client";
 
 import { TEMA } from "@/lib/tema";
-import { ArrowUp, Camera, CircleAlert, Gauge, MessageSquare, Repeat2, Send, SmilePlus, Trash2, Trophy, X } from "lucide-react";
+import { ArrowUp, Camera, CircleAlert, MessageSquare, Repeat2, Send, SmilePlus, Target, Trash2, Users, Trophy, X } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import { BarraInferior } from "@/components/BarraInferior";
@@ -23,10 +23,10 @@ import { Empty, EmptyDescription, EmptyHeader } from "@/components/ui/empty";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Spinner } from "@/components/ui/spinner";
-import { comprimirFoto, ErroResposta, hora, idEnvio, lerResposta, lerToken, num, publicarMomento, useToken } from "@/lib/cliente";
+import { comprimirFoto, ErroResposta, hora, idEnvio, lerResposta, lerToken, listarNomes, num, publicarMomento, useToken } from "@/lib/cliente";
 import { REACOES, ROTULOS_REACAO } from "@/lib/reacoes";
 import type { EventoFeed, FeedDados, ItemFeed } from "@/lib/stats";
-import { TIPOS_PUBLICACAO, type AlvoReacao, type TipoReacao } from "@/lib/types";
+import { TIPOS_PUBLICACAO, TIPOS_REGISTRO, type AlvoReacao, type TipoReacao } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const ATUALIZAR_MS = 8000;
@@ -321,11 +321,6 @@ export default function FeedPage() {
 
         <div className="hidden items-center gap-2 lg:flex">
           <NavegacaoEvento atual="feed" />
-          {token && !dados?.encerradaEm && (
-            <Link href="/copo" className={buttonVariants({ size: "touch" })}>
-              <Camera className="size-4" aria-hidden="true" /> Registrar copo
-            </Link>
-          )}
         </div>
         <LinkPerfil />
       </header>
@@ -364,7 +359,7 @@ export default function FeedPage() {
                   value={texto}
                   onChange={(e) => {
                     setTexto(e.target.value);
-                    void rascunho.atualizar("foto", e.target.value);
+                    void rascunho.atualizar({ texto: e.target.value });
                   }}
                   maxLength={240}
                   placeholder={fotoFeed ? "Legenda opcional…" : "Mande um recado…"}
@@ -446,7 +441,7 @@ export default function FeedPage() {
             <EmptyHeader>
               <h2 className="text-lg font-semibold">Nada por aqui ainda</h2>
               <EmptyDescription>
-                Registre o primeiro copo ou mande um recado.
+                Faça o primeiro brinde ou mande um recado.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>
@@ -514,9 +509,9 @@ export default function FeedPage() {
 }
 
 
-const ICONES_EVENTO = { primeiro: IconeBebida, estoque: Gauge, "virada-time": Repeat2, podio: Trophy } as const;
+const ICONES_EVENTO = { primeiro: IconeBebida, meta: Target, galera: Users, "virada-time": Repeat2, podio: Trophy } as const;
 
-/** Narração automática da festa (primeiro copo, marcos do barril e viradas no ranking). */
+/** Narração automática da festa (primeiro brinde, meta da festa e viradas no ranking). */
 function CardEventoFeed({ evento }: { evento: EventoFeed }) {
   const Icone = ICONES_EVENTO[evento.tipo];
   return (
@@ -590,7 +585,7 @@ function CardItemFeed({
   const meu = !arquivado && meuId !== null && item.participanteId === meuId;
   const pedidoExclusao: PedidoExclusao | null = !meu ? null : item.tipo === "copo"
     ? item.foto
-      ? { tipo: "foto-copo", id: item.id, titulo: "Excluir minha foto?", descricao: `A selfie do copo #${num(item.n)} sai do feed, do painel e da linha do tempo. O copo continua contando no ranking e no estoque.` }
+      ? { tipo: "foto-copo", id: item.id, titulo: "Excluir minha foto?", descricao: `A foto sai do feed, do painel e da linha do tempo. O brinde continua contando no ranking.` }
       : null
     : {
         tipo: "mensagem", id: item.id,
@@ -600,7 +595,7 @@ function CardItemFeed({
 
   const comentarios = item.comentarios ?? [];
   const textoItem = item.tipo === "copo" ? item.legenda : item.texto;
-  const rotuloAlvo = item.tipo === "copo" ? `no copo de ${item.nome}` : item.tipoPublicacao ? `na publicação de ${item.nome}` : `no recado de ${item.nome}`;
+  const rotuloAlvo = item.tipo === "copo" ? `no brinde de ${item.nome}` : item.tipoPublicacao ? `na publicação de ${item.nome}` : `no recado de ${item.nome}`;
   const autor = (
     <>
       <AvatarPessoa foto={item.avatar} nome={item.nome} className="size-10" classNameIniciais="bg-secondary text-xs font-semibold text-foreground" />
@@ -640,7 +635,7 @@ function CardItemFeed({
                 : "border-border bg-secondary text-foreground",
             )}
           >
-            {item.tipo === "copo" ? `Copo #${num(item.n)}` : item.tipoPublicacao === "foto" ? "Foto" : item.tipoPublicacao ? TIPOS_PUBLICACAO[item.tipoPublicacao] : "Recado"}
+            {item.tipo === "copo" ? TIPOS_REGISTRO.chopp : item.tipoPublicacao === "foto" ? "Foto" : item.tipoPublicacao ? TIPOS_PUBLICACAO[item.tipoPublicacao] : "Recado"}
           </span>
           {pedidoExclusao && aoPedirExclusao && (
             <Button type="button" size="icon" variant="ghost" aria-label={pedidoExclusao.titulo.replace("?", "")}
@@ -657,7 +652,7 @@ function CardItemFeed({
             <Dialog>
               <DialogTrigger
                 render={<button type="button" />}
-                aria-label={item.tipo === "copo" ? `Ampliar selfie de ${item.nome}, copo ${item.n}` : `Ampliar foto de ${item.nome}`}
+                aria-label={item.tipo === "copo" ? `Ampliar foto de ${item.nome}, brinde` : `Ampliar foto de ${item.nome}`}
                 className="block w-full rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <AspectRatio ratio={item.tipo === "copo" ? 3 / 4 : 4 / 5} className="overflow-hidden rounded-xl border border-border bg-background">
@@ -669,7 +664,7 @@ function CardItemFeed({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={miniaturaFoto(item.foto, "feed")}
-                    alt={item.tipo === "copo" ? `Selfie de ${item.nome}, copo ${item.n}` : `Foto de ${item.nome}`}
+                    alt={item.tipo === "copo" ? `Foto de ${item.nome} brindando` : `Foto de ${item.nome}`}
                     loading={fotoPrioritaria ? "eager" : "lazy"}
                     fetchPriority={fotoPrioritaria ? "high" : undefined}
                     decoding="async"
@@ -682,7 +677,7 @@ function CardItemFeed({
                 className="gap-2 pt-12 data-open:duration-180 data-closed:duration-120 motion-reduce:animate-none sm:max-w-lg"
               >
                 <DialogTitle>
-                  {item.tipo === "copo" ? `${item.nome} · Copo #${num(item.n)}` : `Foto de ${item.nome}`}
+                  {item.tipo === "copo" ? `Brinde de ${item.nome}` : `Foto de ${item.nome}`}
                 </DialogTitle>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -698,7 +693,7 @@ function CardItemFeed({
           <div className="flex items-center gap-3 rounded-lg border border-border/80 bg-background/60 px-3 py-2.5">
             <IconeCopos className="size-8 shrink-0" />
             <p className="text-sm text-muted-foreground">
-              Registrou o <strong className="font-semibold text-foreground">{num(item.n)}º copo</strong>.
+              Fez um <strong className="font-semibold text-foreground">brinde</strong>.
             </p>
           </div>
         ) : null}
@@ -706,6 +701,10 @@ function CardItemFeed({
           <p className={cn("wrap-anywhere leading-relaxed text-foreground", item.tipo === "mensagem" && !item.foto ? "text-base" : "text-[15px]")}>
             {textoItem}
           </p>
+        )}
+
+        {item.junto && item.junto.length > 0 && (
+          <p className="flex items-center gap-2 text-sm font-medium"><Users className="size-4 shrink-0 text-primary" aria-hidden="true" /> Com {listarNomes(item.junto)}</p>
         )}
 
         {/* Reações e comentar na mesma linha */}

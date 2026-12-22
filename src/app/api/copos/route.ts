@@ -1,11 +1,11 @@
 import { comAcessoEvento, festaEncerrada } from "@/lib/api";
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
+import { lerExtras, placarDoRegistro } from "@/lib/brindar";
 import { COOLDOWN_SEGUNDOS } from "@/lib/config";
 import { db } from "@/lib/db";
 import { apagarFotos, salvarFoto } from "@/lib/fotos";
-import { avisarMudancaPodio } from "@/lib/notificacoes";
-import { calcularDashboard } from "@/lib/stats";
+import { avisarMarcados, avisarMudancaPodio } from "@/lib/notificacoes";
 import type { Copo } from "@/lib/types";
 
 const MAX_BYTES = 3 * 1024 * 1024;
@@ -15,19 +15,15 @@ function aguardar(ultimo: Copo | null) {
   if (espera <= 0) return null;
   const segundos = Math.ceil(espera);
   return Response.json(
-    { erro: `Espere ${segundos} s para registrar outro copo.` },
+    { erro: `Espere ${segundos} s para registrar outro drink.` },
     { status: 429, headers: { "Retry-After": String(segundos) } },
   );
 }
 
 async function confirmar(copo: Copo) {
-  const [{ participantes, copos, mensagens }, ajustes] = await Promise.all([db.listarFeed(), db.ajustes()]);
-  const painel = calcularDashboard(participantes, copos, ajustes, mensagens);
-  const idx = painel.ranking.findIndex((r) => r.id === copo.participanteId);
   return Response.json({
     copo: { ...copo, foto: copo.fotoOculta ? null : copo.foto },
-    total: painel.ranking[idx]?.copos ?? 0,
-    posicao: idx >= 0 ? idx + 1 : null,
+    placar: await placarDoRegistro(copo.id, copo.participanteId),
   });
 }
 
@@ -63,8 +59,8 @@ async function _POST(req: Request) {
   const id = envio ? createHash("sha256").update(`${eu.id}:${envio}`).digest("hex") : randomUUID();
   const existente = envio ? await db.copoPorId(id) : null;
   if (existente) return confirmar(existente);
-  const { copoMl, encerradaEm } = await db.ajustes();
-  if (encerradaEm) return festaEncerrada();
+  const ajustes = await db.ajustes();
+  if (ajustes.encerradaEm) return festaEncerrada();
 
   const espera = aguardar(await db.ultimoCopo(eu.id));
   if (espera) {
@@ -75,13 +71,13 @@ async function _POST(req: Request) {
   const form = await req.formData().catch(() => null);
   const foto = form?.get("foto");
   if (!(foto instanceof Blob) || foto.size === 0)
-    return Response.json({ erro: "Cadê a selfie? Tire uma foto para registrar o copo." }, { status: 400 });
+    return Response.json({ erro: "Cadê a selfie? Tire uma foto para registrar o drink." }, { status: 400 });
   if (foto.size > MAX_BYTES) return Response.json({ erro: "Foto grande demais." }, { status: 413 });
   if (foto.type && !foto.type.startsWith("image/"))
     return Response.json({ erro: "O arquivo precisa ser uma imagem." }, { status: 400 });
 
-  // Todo copo tem o volume do copo padrão (300 ml); o campo "nivel" de versões antigas é ignorado.
-  const volumeMl = Math.max(1, Math.round(copoMl));
+  const extras = await lerExtras(form, eu.id, ajustes, "chopp");
+  if (extras instanceof Response) return extras;
   const legendaBruta = form?.get("legenda");
   let legenda: string | null = null;
   if (typeof legendaBruta === "string") {
@@ -97,7 +93,7 @@ async function _POST(req: Request) {
   const chave = await salvarFoto(normalizada);
   let copo: Copo | null;
   try {
-    copo = await db.registrarCopo({ id, participanteId: eu.id, foto: chave, legenda, volumeMl });
+    copo = await db.registrarCopo({ id, participanteId: eu.id, foto: chave, legenda, missao: extras.missao }, extras.marcados);
   } catch (erro) {
     // Uma falha de conexão com o banco também pode acontecer após a confirmação.
     const leitura = await db.copoPorId(id).then((registro) => ({ registro })).catch(() => null);
@@ -111,7 +107,10 @@ async function _POST(req: Request) {
   }
   if (copo?.foto !== chave) await descartarFoto(chave);
   if (copo) {
-    if (copo.foto === chave) avisarMudancaPodio();
+    if (copo.foto === chave) {
+      avisarMudancaPodio();
+      avisarMarcados(extras.marcados, eu.nome);
+    }
     return confirmar(copo);
   }
   if ((await db.ajustes()).encerradaEm) return festaEncerrada();
@@ -119,7 +118,7 @@ async function _POST(req: Request) {
     Response.json({ erro: "O registro não foi concluído. Tente novamente." }, { status: 409 });
 }
 
-/** DELETE /api/copos?id=…: o autor apaga a selfie do copo. O registro continua no estoque e no ranking. */
+/** DELETE /api/copos?id=…: o autor apaga a selfie do copo. O drink continua contando no ranking. */
 async function _DELETE(req: Request) {
   const token = req.headers.get("x-token") ?? "";
   const eu = token ? await db.participantePorToken(token) : null;
@@ -127,7 +126,7 @@ async function _DELETE(req: Request) {
   const id = new URL(req.url).searchParams.get("id") ?? "";
   if (!id || id.length > 128) return Response.json({ erro: "Selecione a foto." }, { status: 400 });
   const copo = await db.copoPorId(id);
-  if (!copo) return Response.json({ erro: "Este copo não existe mais." }, { status: 404 });
+  if (!copo) return Response.json({ erro: "Este drink não existe mais." }, { status: 404 });
   if (copo.participanteId !== eu.id) return Response.json({ erro: "Você só pode excluir as suas fotos." }, { status: 403 });
   const chave = await db.removerFotoCopo(id, eu.id);
   if (chave) await descartarFoto(chave);

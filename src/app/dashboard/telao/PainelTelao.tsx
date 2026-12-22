@@ -5,11 +5,10 @@ import dynamic from "next/dynamic";
 import { Crown } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AvatarPessoa } from "@/components/AvatarPessoa";
-import { IconeCopos, IconeLitros, IconeParticipantes, IconeRitmo } from "@/components/IconesChopp";
+import { IconeCopos, IconeParticipantes, IconeRegistroAgua, IconeRitmo } from "@/components/IconesChopp";
 import { MedalhasCompactas } from "@/components/Medalhas";
 import type { MedalhaId } from "@/lib/medalhas";
 import { hora, num } from "@/lib/cliente";
-import { calcularPrevisaoEstoque } from "@/lib/previsao";
 import type { Dashboard } from "@/lib/stats";
 import { cn } from "@/lib/utils";
 import { ordenarTimes, ROTULOS_CONSUMO_TIMES, type MetricaTimes } from "../consumo-times";
@@ -30,7 +29,7 @@ const tituloCartao = "font-display text-[1.35em] leading-none font-bold tracking
 /** Entrada em cascata: cada bloco aparece um pouco depois do anterior. */
 const atraso = (ordem: number) => ({ animationDelay: `${ordem * 90}ms` });
 
-/** Acontecimentos recentes da festa (viradas, marcos do barril, copos e recados). */
+/** Acontecimentos recentes da festa (viradas, meta, brindes e recados). */
 export type ItemAoVivo = {
   id: string;
   icone: string;
@@ -45,21 +44,21 @@ export type ItemAoVivo = {
 export function PainelTelao({ dados, aoVivo = [], pausado = false }: { dados: Dashboard; aoVivo?: ItemAoVivo[]; pausado?: boolean }) {
   return (
     <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-[0.9em]">
-      <section aria-label="Resumo de consumo" className="grid min-w-0 grid-cols-[repeat(4,minmax(0,1fr))_minmax(0,1.55fr)] gap-[0.9em]">
-        <Indicador ordem={0} titulo="Copos registrados" valor={dados.kpis.copos} icone={<IconeCopos className="size-full" />} realce />
-        <Indicador ordem={1} titulo="Litros consumidos" valor={dados.kpis.litros} casas={1} unidade="L" icone={<IconeLitros className="size-full" />} />
-        <Indicador ordem={2} titulo="Ritmo atual" valor={dados.kpis.ritmoHora} unidade={dados.kpis.ritmoHora === 1 ? "copo/h" : "copos/h"}
+      <section aria-label="Resumo da festa" className="grid min-w-0 auto-cols-fr grid-flow-col gap-[0.9em]">
+        <Indicador ordem={0} titulo="Brindes na festa" valor={dados.kpis.brindes} icone={<IconeCopos className="size-full" />} realce />
+        <Indicador ordem={1} titulo="Águas" valor={dados.kpis.aguas} icone={<IconeRegistroAgua className="size-full" />} />
+        <Indicador ordem={2} titulo="Ritmo atual" valor={dados.kpis.ritmoHora} unidade={dados.kpis.ritmoHora === 1 ? "brinde/h" : "brindes/h"}
           detalhe="na última hora" icone={<IconeRitmo className="size-full" />} />
         <Indicador ordem={3} titulo="Participantes" valor={dados.kpis.participantes} unidade="pessoas"
-          detalhe={`${num(dados.kpis.bebedores)} já brindaram`} icone={<IconeParticipantes className="size-full" />} />
-        <Estoque dados={dados} />
+          detalhe={`${num(dados.kpis.brindaram)} já brindaram`} icone={<IconeParticipantes className="size-full" />} />
+        {dados.ajustes.metaBrindes > 0 && <Meta dados={dados} />}
       </section>
 
       <div className="grid min-h-0 grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-[0.9em]">
         <div className="grid min-h-0 grid-rows-[minmax(0,1.05fr)_minmax(0,1fr)] gap-[0.9em]">
           <Grafico dados={dados} />
           <div className="grid min-h-0 grid-cols-2 gap-[0.9em]">
-            <TimesOuDrinks dados={dados} pausado={pausado} />
+            <TimesAlternados dados={dados} pausado={pausado} />
             <Perguntas dados={dados} />
           </div>
         </div>
@@ -111,38 +110,22 @@ function Indicador({ ordem, titulo, valor, casas = 0, unidade, detalhe, icone, r
   );
 }
 
-function Estoque({ dados }: { dados: Dashboard }) {
-  const { kpis } = dados;
-  const pct = kpis.estoqueLitros ? Math.min(100, Math.max(0, (kpis.estoqueRestanteL / kpis.estoqueLitros) * 100)) : 0;
-  const esgotado = kpis.estoqueRestanteL <= 0;
-  const critico = esgotado || pct <= 15;
-  const previsao = calcularPrevisaoEstoque(kpis, dados.agora);
+/** Meta da festa: a barra enche a cada brinde, até a foto da galera. */
+function Meta({ dados }: { dados: Dashboard }) {
+  const meta = dados.ajustes.metaBrindes;
+  const { brindes, metaBatidaEm } = dados.kpis;
+  const faltam = meta - brindes;
   return (
-    <section aria-labelledby="estoque-telao" style={atraso(4)}
-      className={cn(cartao, "telao-entra flex flex-col justify-between gap-[0.4em] border-cerveja/60 bg-areia/70 p-[0.9em]", critico && "border-error/60")}>
-      <div className="flex items-baseline justify-between gap-[0.6em]">
-        <h2 id="estoque-telao" className={cn("text-[1.05em] font-medium text-muted-foreground", critico && "font-bold text-error")}>
-          {esgotado ? TEMA.acabou : critico ? "Últimas rodadas!" : TEMA.restante}
-        </h2>
-        <p className="text-[0.95em] text-muted-foreground tabular-nums">{num(pct)}% {TEMA.doEstoque}</p>
-      </div>
-      <p className="flex items-baseline gap-[0.35em] tabular-nums">
-        <strong className={cn("font-display text-[3.3em] leading-[0.95] font-bold tracking-tight", esgotado && "text-error")}>
-          <NumeroAnimado valor={kpis.estoqueRestanteL} casas={1} />
-        </strong>
-        <span className="text-[1.15em] font-semibold text-muted-foreground">de {num(kpis.estoqueLitros)} L</span>
+    <section aria-labelledby="meta-telao" style={atraso(4)}
+      className={cn(cartao, "telao-entra col-span-2 flex flex-col justify-between gap-[0.4em] p-[0.9em]", metaBatidaEm && "border-cerveja")}>
+      <h2 id="meta-telao" className="text-[1.05em] font-medium text-muted-foreground">Meta da festa: {num(meta)} brindes</h2>
+      <p className="font-display text-[2.4em] leading-none font-bold tracking-tight tabular-nums">
+        {metaBatidaEm ? "Todo mundo pra foto!" : `${faltam === 1 ? "Falta" : "Faltam"} ${num(faltam)}`}
       </p>
-      {/* barril deitado: a cerveja (com espuma e bolhas) baixa conforme o estoque acaba */}
-      <div aria-hidden="true" className="relative h-[1.5em] overflow-hidden rounded-full bg-secondary ring-1 ring-foreground/10 ring-inset">
-        <div className="telao-cerveja absolute inset-y-0 left-0 overflow-hidden rounded-full transition-[width] duration-[1600ms] ease-out" style={{ width: `${pct}%` }}>
-          <div className="absolute inset-y-0 right-0 w-[0.6em] bg-[#fffaf0]/90 blur-[0.1em]" />
-          <div className="telao-onda absolute inset-y-0 left-0 w-[200%] bg-[radial-gradient(circle,rgba(255,255,255,0.75)_0.1em,transparent_0.14em)] bg-[length:1.6em_1em] opacity-70" />
-        </div>
+      <div aria-hidden="true" className="h-[1.3em] overflow-hidden rounded-full bg-secondary">
+        <div className="telao-cerveja h-full rounded-full transition-[width] duration-[1600ms] ease-out" style={{ width: `${Math.min(100, (brindes / meta) * 100)}%` }} />
       </div>
-      <p className="truncate text-[0.95em] text-muted-foreground tabular-nums">
-        {previsao.horario ? <>Nesse ritmo, acaba às <strong className="text-foreground">{previsao.texto}</strong></>
-          : previsao.duraAteOFim ? previsao.texto : esgotado ? "Obrigado por brindar com a gente!" : TEMA.bomRitmo}
-      </p>
+      <p className="truncate text-[0.95em] text-muted-foreground tabular-nums">{metaBatidaEm ? `A festa bateu a meta às ${hora(metaBatidaEm)}.` : "Bateu a meta, tem foto da galera."}</p>
     </section>
   );
 }
@@ -151,9 +134,9 @@ function Grafico({ dados }: { dados: Dashboard }) {
   return (
     <section role="region" aria-labelledby="consumo" style={atraso(5)} className={cn(cartao, "telao-entra flex min-h-0 flex-col p-[0.9em] pb-[0.5em]")}>
       <div className="flex items-baseline justify-between gap-[0.6em]">
-        <h2 id="consumo" className={tituloCartao}>Consumo acumulado</h2>
+        <h2 id="consumo" className={tituloCartao}>Brindes ao longo da festa</h2>
         <p className="text-[1.05em] text-muted-foreground tabular-nums">
-          <strong className="text-foreground">{num(dados.kpis.copos)}</strong> {dados.kpis.copos === 1 ? "copo" : "copos"} · {num(dados.kpis.litros, 1)} L
+          <strong className="text-foreground">{num(dados.kpis.brindes)}</strong> {dados.kpis.brindes === 1 ? "brinde" : "brindes"}
         </p>
       </div>
       <div className="relative mt-[0.5em] min-h-0 flex-1 [--altura-grafico:100%] [&_.recharts-text]:[font-size:min(1.45dvh,0.82vw)]">
@@ -168,59 +151,18 @@ function Grafico({ dados }: { dados: Dashboard }) {
 }
 
 const ROTACAO_RANKINGS_MS = 8_000;
-type RankingTelao = MetricaTimes | "drinks";
 
-function TimesOuDrinks({ dados, pausado }: { dados: Dashboard; pausado: boolean }) {
-  const drinks = dados.social?.rankingDrinks ?? [];
-  const temDrinks = drinks.length > 0;
-  const temBebidas = dados.areas.some((time) => time.bebidas > 0);
-  const [visualizacao, setVisualizacao] = useState<RankingTelao>("bebidas");
+/** Alterna entre o total e a média por pessoa de cada time. */
+function TimesAlternados({ dados, pausado }: { dados: Dashboard; pausado: boolean }) {
+  const [metrica, setMetrica] = useState<MetricaTimes>("brindes");
   useEffect(() => {
-    if (pausado || !temBebidas) return;
-    const visoes: RankingTelao[] = ["bebidas", "mediaBebidasPorPessoa"];
-    if (temDrinks) visoes.push("drinks");
+    if (pausado) return;
     const intervalo = setInterval(() => {
-      if (!document.hidden) setVisualizacao((atual) => visoes[(visoes.indexOf(atual) + 1) % visoes.length]);
+      if (!document.hidden) setMetrica((atual) => (atual === "brindes" ? "mediaBrindesPorPessoa" : "brindes"));
     }, ROTACAO_RANKINGS_MS);
     return () => clearInterval(intervalo);
-  }, [temBebidas, temDrinks, pausado]);
-  if (temDrinks && visualizacao === "drinks") return <RankingDrinks drinks={drinks} pessoas={dados.ranking} />;
-  return <Times dados={dados.areas} metrica={visualizacao === "mediaBebidasPorPessoa" ? "mediaBebidasPorPessoa" : "bebidas"} />;
-}
-
-function RankingDrinks({ drinks, pessoas }: { drinks: NonNullable<Dashboard["social"]>["rankingDrinks"]; pessoas: Dashboard["ranking"] }) {
-  const top = drinks.slice(0, LIMITE_TIMES);
-  const foto = new Map(pessoas.map((p) => [p.id, p.foto]));
-  const maximo = top[0]?.total || 1;
-  const total = drinks.reduce((soma, d) => soma + d.total, 0);
-  return (
-    <section role="region" aria-labelledby="ranking-drinks" className={cn(cartao, "telao-entra flex min-h-0 flex-col p-[0.9em]")}>
-      <div className="flex items-baseline justify-between gap-[0.6em]">
-        <h2 id="ranking-drinks" className={tituloCartao}>Ranking de drinks 🍹</h2>
-        <p className="text-[0.95em] text-muted-foreground tabular-nums">{num(total)} {total === 1 ? "drink" : "drinks"} na festa</p>
-      </div>
-      <ol className="mt-[0.6em] flex min-h-0 flex-1 flex-col">
-        {top.map((pessoa, i) => (
-          <li key={pessoa.id} className="telao-entra flex max-h-[4.2em] min-h-0 flex-1 items-center gap-[0.6em]" style={{ animationDelay: `${i * 90}ms` }}>
-            <span className="w-[1.2em] text-center font-display text-[1.1em] font-bold text-muted-foreground tabular-nums">{i + 1}</span>
-            <AvatarPessoa foto={foto.get(pessoa.id) ?? null} nome={pessoa.nome} className="size-[2.2em]" classNameIniciais="bg-secondary text-[0.8em] font-semibold text-foreground" />
-            <div className="min-w-0 flex-1 space-y-[0.25em]">
-              <div className="flex items-baseline justify-between gap-[0.5em]">
-                <p className="truncate text-[1.1em] font-semibold">{pessoa.nome}</p>
-                <p className="shrink-0 text-[1.1em] font-bold tabular-nums">
-                  {num(pessoa.total)} <span className="text-[0.85em] font-normal text-muted-foreground">{pessoa.total === 1 ? "drink" : "drinks"}</span>
-                </p>
-              </div>
-              <div aria-hidden="true" className="h-[0.6em] overflow-hidden rounded-full bg-secondary ring-1 ring-foreground/[0.06] ring-inset">
-                <div className="h-full rounded-full bg-gradient-to-r from-[#ff8fa3] to-[#e0457b] transition-[width] duration-[1400ms] ease-out"
-                  style={{ width: `${Math.max(6, (pessoa.total / maximo) * 100)}%` }} />
-              </div>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
+  }, [pausado]);
+  return <Times dados={dados.areas} metrica={metrica} />;
 }
 
 function Times({ dados, metrica }: { dados: Dashboard["areas"]; metrica: MetricaTimes }) {
@@ -229,7 +171,7 @@ function Times({ dados, metrica }: { dados: Dashboard["areas"]; metrica: Metrica
   const registrar = useReordenacao(areas.map((a) => a.area).join("|"));
   const maximo = areas[0]?.[metrica] || 1;
   const outros = classificacao.length - areas.length;
-  const media = metrica === "mediaBebidasPorPessoa";
+  const media = metrica === "mediaBrindesPorPessoa";
   return (
     <section role="region" aria-labelledby="consumo-por-time" style={atraso(6)} className={cn(cartao, "telao-entra flex min-h-0 flex-col p-[0.9em]")}>
       <div className="flex items-baseline justify-between gap-[0.6em]">
@@ -250,12 +192,12 @@ function Times({ dados, metrica }: { dados: Dashboard["areas"]; metrica: Metrica
                 <p className="shrink-0 text-[1.1em] font-bold tabular-nums">
                   {num(area[metrica], media ? 1 : 0)}{" "}
                   <span className="text-[0.85em] font-normal text-muted-foreground">
-                    {media ? "por pessoa" : area.bebidas === 1 ? "bebida" : "bebidas"}
+                    {media ? "por pessoa" : area.brindes === 1 ? "brinde" : "brindes"}
                   </span>
                 </p>
               </div>
               <div aria-hidden="true" className="h-[0.8em] overflow-hidden rounded-full bg-secondary ring-1 ring-foreground/[0.06] ring-inset">
-                <div className={cn("telao-cerveja h-full rounded-full transition-[width] duration-[1400ms] ease-out", i === 0 && "shadow-[0_0_0.8em_rgba(242,165,22,0.7)]")}
+                <div className={cn("telao-cerveja h-full rounded-full transition-[width] duration-[1400ms] ease-out", i === 0 && "shadow-[0_0_0.8em_color-mix(in_srgb,var(--beer-bright)_60%,transparent)]")}
                   style={{ width: `${Math.max(4, (area[metrica] / maximo) * 100)}%` }} />
               </div>
             </li>
@@ -267,7 +209,7 @@ function Times({ dados, metrica }: { dados: Dashboard["areas"]; metrica: Metrica
 }
 
 function Perguntas({ dados }: { dados: Dashboard }) {
-  // Sete perguntas não cabem: alterna entre as de consumo e as que premiam todo mundo.
+  // Todas as perguntas não cabem: alterna entre as do placar e as que premiam todo mundo.
   const [sociais, setSociais] = useState(false);
   useEffect(() => {
     const intervalo = setInterval(() => setSociais((atual) => !atual), ROTACAO_PERGUNTAS_MS);
@@ -343,7 +285,7 @@ const ORDEM_PODIO = [1, 0, 2];
 const ALTURA_DEGRAU = ["h-[3.4em]", "h-[2.4em]", "h-[1.7em]"];
 
 function Ranking({ dados, medalhas, aoVivo }: { dados: Dashboard["ranking"]; medalhas?: Record<string, MedalhaId[]>; aoVivo: ItemAoVivo[] }) {
-  const pessoas = dados.filter((p) => p.bebidas > 0);
+  const pessoas = dados.filter((p) => p.brindes > 0);
   const podio = pessoas.slice(0, 3);
   const { lista: refLista, podio: refPodio, linhas } = useLinhasQueCabem();
   const lista = pessoas.slice(3, 3 + linhas);
@@ -379,8 +321,8 @@ function Ranking({ dados, medalhas, aoVivo }: { dados: Dashboard["ranking"]; med
                   <p className="line-clamp-1 w-full text-[0.85em] text-muted-foreground">{pessoa.area}</p>
                   <MedalhasCompactas medalhas={medalhas?.[pessoa.id]} className={cn("mt-[0.15em] justify-center", medalhaProporcional)} />
                   <div className={cn("mt-[0.3em] flex w-full items-start justify-center rounded-t-[0.6em] bg-gradient-to-b pt-[0.2em] font-display font-bold", cor.base, cor.texto, ALTURA_DEGRAU[indice])}>
-                    <span className="text-[1.5em] leading-none tabular-nums">{num(pessoa.bebidas)}</span>
-                    <span className="ml-[0.25em] pt-[0.35em] text-[0.8em] font-semibold">{pessoa.bebidas === 1 ? "bebida" : "bebidas"}</span>
+                    <span className="text-[1.5em] leading-none tabular-nums">{num(pessoa.brindes)}</span>
+                    <span className="ml-[0.25em] pt-[0.35em] text-[0.8em] font-semibold">{pessoa.brindes === 1 ? "brinde" : "brindes"}</span>
                   </div>
                 </div>
               );
@@ -389,7 +331,7 @@ function Ranking({ dados, medalhas, aoVivo }: { dados: Dashboard["ranking"]; med
           {lista.map((pessoa, i) => (
             <li key={pessoa.id} ref={registrar(pessoa.id)}
               className="relative grid h-[3.1em] shrink-0 grid-cols-[1.8em_auto_minmax(0,1fr)_auto] items-center gap-[0.6em] border-b border-border/70 px-[0.3em] last:border-b-0">
-              {montado && <span key={`${pessoa.id}-${pessoa.bebidas}`} aria-hidden="true" className="telao-brilho absolute inset-0 rounded-[0.5em]" />}
+              {montado && <span key={`${pessoa.id}-${pessoa.brindes}`} aria-hidden="true" className="telao-brilho absolute inset-0 rounded-[0.5em]" />}
               <span className="relative text-center font-display text-[1.2em] font-bold text-muted-foreground tabular-nums">{i + 4}</span>
               <AvatarPessoa foto={pessoa.foto} nome={pessoa.nome} className="relative size-[2.4em]" classNameIniciais="bg-secondary text-[0.85em] font-semibold text-foreground" />
               <div className="relative min-w-0">
@@ -400,8 +342,8 @@ function Ranking({ dados, medalhas, aoVivo }: { dados: Dashboard["ranking"]; med
                 <p className="truncate text-[0.85em] text-muted-foreground">{pessoa.area}</p>
               </div>
               <p className="relative flex flex-col items-end leading-none tabular-nums">
-                <strong className="font-display text-[1.3em]">{num(pessoa.bebidas)}</strong>
-                <span className="mt-[0.2em] text-[0.8em] text-muted-foreground">{pessoa.bebidas === 1 ? "bebida" : "bebidas"}</span>
+                <strong className="font-display text-[1.3em]">{num(pessoa.brindes)}</strong>
+                <span className="mt-[0.2em] text-[0.8em] text-muted-foreground">{pessoa.brindes === 1 ? "brinde" : "brindes"}</span>
               </p>
             </li>
           ))}
@@ -460,13 +402,13 @@ function Letreiro({ itens }: { itens: ItemAoVivo[] }) {
           <time dateTime={item.criadoEm} className="text-[0.85em] text-white/60 tabular-nums">{hora(item.criadoEm)}</time>
         </li>
       )) : (
-        <li className="pr-[4em] whitespace-nowrap">Registre seu copo e poste fotos no feed: tudo aparece aqui na TV! {TEMA.emoji.brinde}</li>
+        <li className="pr-[4em] whitespace-nowrap">Brinde e poste suas fotos: tudo aparece aqui na TV! {TEMA.emoji.brinde}</li>
       )}
     </ul>
   );
   return (
-    <section aria-label="Ao vivo na festa (letreiro)" className="flex h-[2.6em] min-w-0 items-center overflow-hidden rounded-full bg-tinta text-[1.15em] text-white">
-      <p className="z-10 flex h-full shrink-0 items-center gap-[0.45em] rounded-full bg-error px-[1em] font-display font-bold tracking-wide">
+    <section aria-label="Ao vivo na festa (letreiro)" className="flex h-[2.6em] min-w-0 items-center overflow-hidden rounded-full bg-black text-[1.15em] text-white">
+      <p className="z-10 flex h-full shrink-0 items-center gap-[0.45em] rounded-full bg-destaque px-[1em] text-white font-display font-bold tracking-wide">
         <span aria-hidden="true" className="size-[0.5em] rounded-full bg-white motion-safe:animate-pulse" />
         AO VIVO
       </p>

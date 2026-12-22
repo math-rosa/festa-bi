@@ -3,8 +3,7 @@ import { db } from "@/lib/db";
 import { calcularLinhaDoTempo } from "@/lib/stats";
 
 async function _GET() {
-  const { participantes, copos } = await db.tudo();
-  return Response.json(calcularLinhaDoTempo(participantes, copos), {
+  return Response.json(calcularLinhaDoTempo(await db.listarFeed()), {
     headers: { "Cache-Control": "no-store" },
   });
 }

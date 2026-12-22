@@ -10,8 +10,7 @@ async function responderRetrospectiva(previa: boolean) {
   if (!ajustes.encerradaEm && !previa) {
     return Response.json({ erro: "A retrospectiva será liberada no encerramento da festa." }, { headers, status: 409 });
   }
-  const { participantes, copos, mensagens } = await db.listarFeed();
-  return Response.json(montarRetrospectiva(participantes, copos, ajustes, ajustes.encerradaEm ?? null, mensagens), { headers });
+  return Response.json(montarRetrospectiva(await db.listarFeed(), ajustes, ajustes.encerradaEm ?? null), { headers });
 }
 
 const retrospectivaPublica = comAcessoEvento(() => responderRetrospectiva(false));

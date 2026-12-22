@@ -1,5 +1,6 @@
-import { BarChart3, Clapperboard, Flame, House, Images, Trophy, User } from "lucide-react";
+import { PartyPopper, BarChart3, Clapperboard, Flame, House, Images, Trophy, User } from "lucide-react";
 import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
 import { FEED_ATIVO, VIDEO_ENCERRAMENTO } from "@/lib/config";
 
 const itemClasse =
@@ -7,9 +8,10 @@ const itemClasse =
 
 export function NavegacaoEvento({ atual }: { atual?: "inicio" | "painel" | "feed" | "video" | "linha" | "perfil" }) {
   return (
+    <div className="hidden items-center gap-3 lg:flex">
     <nav
       aria-label="Navegação do evento"
-      className="hidden items-center gap-0.5 rounded-full border border-border bg-card/90 p-1 lg:inline-flex"
+      className="inline-flex items-center gap-0.5 rounded-full border border-border bg-card/90 p-1"
     >
       <Link href="/inicio" aria-current={atual === "inicio" ? "page" : undefined} className={itemClasse}>
         <House aria-hidden="true" /> Início
@@ -37,5 +39,7 @@ export function NavegacaoEvento({ atual }: { atual?: "inicio" | "painel" | "feed
         <User aria-hidden="true" /> Perfil
       </Link>
     </nav>
+    <Link href="/copo" className={buttonVariants({ size: "touch" })}><PartyPopper aria-hidden="true" /> Brindar</Link>
+    </div>
   );
 }

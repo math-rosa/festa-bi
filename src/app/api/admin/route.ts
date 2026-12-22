@@ -2,11 +2,11 @@ import { NextResponse } from "next/server";
 import { adminPorPerfilConfigurado, gravarSessaoAdmin, perfilEhAdmin, senhaAdminValida, temAcessoAdmin, tokenDoPerfil, tokenEhDeAdmin } from "@/lib/acesso-admin";
 import { caminhoCompartilhamento, caminhoConvite, chaveEvento } from "@/lib/acesso-evento";
 import { comErros, limparTexto } from "@/lib/api";
-import { adminKey, MAX_COPO_PADRAO_ML, MAX_VOLUME_REGISTRO_ML } from "@/lib/config";
+import { adminKey, MAX_META_BRINDES } from "@/lib/config";
 import { db } from "@/lib/db";
 import { equipeOficial, MAX_EQUIPES_EXTRAS, nomeEquipeNova } from "@/lib/equipes";
 import { ehGenero, generoDe } from "@/lib/genero";
-import { chaveArea, chaveNome, ehDrink } from "@/lib/stats";
+import { chaveArea, chaveNome, valeBrinde } from "@/lib/stats";
 import { apagarFotos, fotoUrl } from "@/lib/fotos";
 import { avisarMissao, avisarMudancaPodio, avisarRetrospectiva } from "@/lib/notificacoes";
 import { DURACAO_RECUPERACAO_MINUTOS, gerarCodigoRecuperacao, hashRecuperacao } from "@/lib/recuperacao";
@@ -100,22 +100,21 @@ async function _POST(req: Request) {
       return Response.json({ codigo, expiraEm }, { headers: { "Cache-Control": "no-store" } });
     }
     case "ajustes": {
-      const copoMl = Number(body.copoMl);
-      const estoqueLitros = Number(body.estoqueLitros);
-      if (!(copoMl > 0 && copoMl <= MAX_COPO_PADRAO_ML) || !(estoqueLitros >= 0 && estoqueLitros <= 100000))
-        return Response.json({ erro: "Valores inválidos." }, { status: 400 });
+      const metaBrindes = Number(body.metaBrindes);
+      if (!Number.isInteger(metaBrindes) || metaBrindes < 0 || metaBrindes > MAX_META_BRINDES)
+        return Response.json({ erro: "Informe a meta de brindes em número inteiro (0 desliga a meta)." }, { status: 400 });
       const janela: { inicioContagem?: string; fimContagem?: string } = {};
       if (body.inicioContagem !== undefined || body.fimContagem !== undefined) {
         const inicio = Date.parse(String(body.inicioContagem));
         const fim = Date.parse(String(body.fimContagem));
         if (!Number.isFinite(inicio) || !Number.isFinite(fim))
-          return Response.json({ erro: "Informe o início e o fim da contagem." }, { status: 400 });
+          return Response.json({ erro: "Informe o início e o fim da festa." }, { status: 400 });
         if (fim <= inicio)
-          return Response.json({ erro: "O fim da contagem precisa ser depois do início." }, { status: 400 });
+          return Response.json({ erro: "O fim da festa precisa ser depois do início." }, { status: 400 });
         janela.inicioContagem = new Date(inicio).toISOString();
         janela.fimContagem = new Date(fim).toISOString();
       }
-      return Response.json({ ajustes: await db.salvarAjustes({ copoMl, estoqueLitros, ...janela }) });
+      return Response.json({ ajustes: await db.salvarAjustes({ metaBrindes, ...janela }) });
     }
     case "missao": {
       const texto = limparTexto(body.texto, 120);
@@ -161,8 +160,6 @@ async function _POST(req: Request) {
     }
     case "encerrarMissao":
       return Response.json({ ajustes: await db.salvarAjustes({ missao: null }) });
-    case "liberarReserva":
-      return Response.json({ ajustes: await db.salvarAjustes({ reservaLiberada: true }) });
     case "encerrarFesta": {
       if (body.confirmacao !== "ENCERRAR FESTA") {
         return Response.json({ erro: "Digite ENCERRAR FESTA para confirmar." }, { status: 400 });
@@ -176,21 +173,14 @@ async function _POST(req: Request) {
       if (!encerradaEm) return Response.json({ erro: "Encerre a festa para liberar a retrospectiva." }, { status: 409 });
       return Response.json({ envio: await avisarRetrospectiva(encerradaEm) });
     }
-    case "corrigirCopo": {
-      const { id, volumeMl, fotoOculta } = body;
-      if (typeof id !== "string" || !id || (volumeMl === undefined && fotoOculta === undefined)) {
-        return Response.json({ erro: "Selecione um copo e informe o que deseja corrigir." }, { status: 400 });
+    case "ocultarFoto": {
+      const { id, ocultar } = body;
+      if (typeof id !== "string" || !id || typeof ocultar !== "boolean") {
+        return Response.json({ erro: "Selecione a foto e informe se ela deve ficar oculta." }, { status: 400 });
       }
-      if (volumeMl !== undefined &&
-          (typeof volumeMl !== "number" || !Number.isFinite(volumeMl) || volumeMl < 1 || volumeMl > MAX_VOLUME_REGISTRO_ML)) {
-        return Response.json({ erro: `Informe um volume entre 1 e ${MAX_VOLUME_REGISTRO_ML} ml.` }, { status: 400 });
-      }
-      if (fotoOculta !== undefined && typeof fotoOculta !== "boolean") {
-        return Response.json({ erro: "Informe se a selfie deve ficar oculta." }, { status: 400 });
-      }
-      const copo = await db.corrigirCopo(id, { volumeMl, fotoOculta });
-      if (!copo) return Response.json({ erro: "Registro de copo não encontrado." }, { status: 404 });
-      return Response.json({ volumeMl: copo.volumeMl ?? null, fotoOculta: Boolean(copo.fotoOculta) });
+      const copo = await db.ocultarFotoCopo(id, ocultar);
+      if (!copo) return Response.json({ erro: "Registro não encontrado." }, { status: 404 });
+      return Response.json({ fotoOculta: Boolean(copo.fotoOculta) });
     }
     case "apagarCopo": {
       const copo = await db.apagarCopo(String(body.id ?? ""));
@@ -200,7 +190,7 @@ async function _POST(req: Request) {
     }
     case "apagarMensagem": {
       const mensagem = await db.apagarMensagem(String(body.id ?? ""));
-      if (mensagem && ehDrink(mensagem)) avisarMudancaPodio();
+      if (mensagem && valeBrinde(mensagem)) avisarMudancaPodio();
       if (mensagem?.foto) await apagarFotos([mensagem.foto]);
       return Response.json({ ok: Boolean(mensagem) });
     }

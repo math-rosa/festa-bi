@@ -1,287 +1,338 @@
 "use client";
 
-import { TEMA } from "@/lib/tema";
-import { ArrowDownUp, ChevronRight, CircleAlert, Clapperboard, TrendingDown } from "lucide-react";
+import { Camera, ChevronRight, CircleAlert, Clapperboard, Droplet, Trophy, X, Zap } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { AvatarPessoa } from "@/components/AvatarPessoa";
 import { BarraInferior } from "@/components/BarraInferior";
-import { LinkBotaoChopp } from "@/components/BotaoChopp";
-import { CopoGrande } from "@/components/CopoGrande";
-import { LogoChoppBi } from "@/components/IconesChopp";
 import { LinkPerfil } from "@/components/LinkPerfil";
+import { Faiscas, Marca } from "@/components/Marca";
 import { NavegacaoEvento } from "@/components/NavegacaoEvento";
-import { RelogioContagem } from "@/components/RelogioContagem";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
-import { lerResposta, num, useToken } from "@/lib/cliente";
-import { HORARIO_FESTA, VIDEO_ENCERRAMENTO } from "@/lib/config";
-import { litrosEsperados } from "@/lib/contagem";
-import { calcularPrevisaoEstoque } from "@/lib/previsao";
-import type { Dashboard } from "@/lib/stats";
+import { VoltarPraCasa } from "@/components/VoltarPraCasa";
+import type { ConviteBrinde } from "@/lib/brindar";
+import { haQuanto, hora, lerResposta, num, useToken } from "@/lib/cliente";
+import { AVISO_CARONA_MIN, HORARIO_FESTA, VIDEO_ENCERRAMENTO } from "@/lib/config";
+import { miniaturaFoto } from "@/lib/miniaturas";
+import type { Ritmo } from "@/lib/pontos";
+import type { Dashboard, Momento } from "@/lib/stats";
+import type { Missao } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 const ATUALIZAR_MS = 10_000;
-const RELOGIO_MS = 10_000;
+const CHAVE_META = "brindai:meta-vista";
 const horaFesta = new Intl.DateTimeFormat("pt-BR", { timeZone: HORARIO_FESTA.fuso, hour: "2-digit", minute: "2-digit" });
-const rotuloHora = (instante: number) => horaFesta.format(instante).replace(/:00$/, "h").replace(":", "h");
+const rotuloHora = (instante: number) => horaFesta.format(instante).replace(/^0/, "").replace(/:00$/, "h").replace(":", "h");
+const cartao = "rounded-2xl bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
-function duracao(ms: number) {
-  const minutos = Math.max(0, Math.round(ms / 60_000));
-  const h = Math.floor(minutos / 60);
-  const m = minutos % 60;
-  if (h === 0) return `${m} min`;
-  return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, "0")}`;
-}
+type Eu = {
+  participante: { nome: string; foto: string | null };
+  brindes: number;
+  posicao: number | null;
+  ritmo: Ritmo;
+  convites: ConviteBrinde[];
+  missao: (Missao & { cumprida: boolean }) | null;
+};
 
 export default function Inicio() {
+  const token = useToken();
   const [dados, setDados] = useState<Dashboard | null>(null);
+  const [eu, setEu] = useState<Eu | null>(null);
   const [offline, setOffline] = useState(false);
   const [semConvite, setSemConvite] = useState(false);
   const [tentativa, setTentativa] = useState(0);
-  // O copo mostra o consumo real (com o esperado tracejado) ou o inverso.
-  const [visao, setVisao] = useState<"real" | "esperado">("real");
   // Relógio lido só no navegador (o Next não aceita Date.now() na renderização inicial).
-  const [agora, setAgora] = useState<number | null>(null);
-  const token = useToken();
+  const [agora, setAgora] = useState(0);
+  const atualizarAgora = useCallback(() => setTentativa((t) => t + 1), []);
 
   useEffect(() => {
-    const tique = () => setAgora(Date.now());
-    const primeiro = setTimeout(tique, 0);
-    const relogio = setInterval(tique, RELOGIO_MS);
-    return () => {
-      clearTimeout(primeiro);
-      clearInterval(relogio);
-    };
-  }, []);
-
-  useEffect(() => {
+    if (token === undefined) return;
     const controle = new AbortController();
-    let intervalo: ReturnType<typeof setTimeout>;
+    const { signal } = controle;
+    let timer: ReturnType<typeof setTimeout>;
     let buscando = false;
     let bloqueado = false;
 
     async function buscar() {
-      if (document.hidden || buscando || bloqueado || controle.signal.aborted) return;
+      if (document.hidden || buscando || bloqueado || signal.aborted) return;
       buscando = true;
       try {
-        const resposta = await fetch("/api/dashboard", { cache: "no-store", signal: controle.signal });
-        if (resposta.status === 403) {
+        const [painel, perfil] = await Promise.all([
+          fetch("/api/dashboard", { cache: "no-store", signal }),
+          token ? fetch("/api/eu?resumido=1", { headers: { "x-token": token }, cache: "no-store", signal }) : null,
+        ]);
+        if (painel.status === 403) {
           bloqueado = true;
           setSemConvite(true);
           setDados(null);
           setOffline(false);
           return;
         }
-        const painel = await lerResposta<Dashboard>(resposta);
-        if (!controle.signal.aborted) {
-          setDados(painel);
-          setAgora(Date.now());
-          setOffline(false);
-        }
+        const novo = await lerResposta<Dashboard>(painel);
+        const meu = perfil?.ok ? await lerResposta<Eu>(perfil) : null;
+        if (signal.aborted) return;
+        setDados(novo);
+        // Uma falha passageira do perfil não apaga o que já está na tela.
+        if (meu || perfil?.status === 404 || !perfil) setEu(meu);
+        setAgora(Date.now());
+        setOffline(false);
       } catch {
-        if (!controle.signal.aborted) setOffline(true);
+        if (!signal.aborted) setOffline(true);
       } finally {
         buscando = false;
-        if (!controle.signal.aborted && !document.hidden && !bloqueado) intervalo = setTimeout(buscar, ATUALIZAR_MS);
+        if (!signal.aborted && !document.hidden && !bloqueado) timer = setTimeout(buscar, ATUALIZAR_MS);
       }
     }
     function aoMudarVisibilidade() {
-      clearTimeout(intervalo);
+      clearTimeout(timer);
       void buscar();
     }
     document.addEventListener("visibilitychange", aoMudarVisibilidade);
     void buscar();
     return () => {
       controle.abort();
-      clearTimeout(intervalo);
+      clearTimeout(timer);
       document.removeEventListener("visibilitychange", aoMudarVisibilidade);
     };
-  }, [tentativa]);
+  }, [token, tentativa]);
 
-  const ajustes = dados?.ajustes;
-  const inicio = Date.parse(ajustes?.inicioContagem ?? HORARIO_FESTA.inicio);
-  const fim = Date.parse(ajustes?.fimContagem ?? HORARIO_FESTA.fim);
-  // Depois do encerramento da festa, o relógio da contagem para no horário de encerramento.
-  const relogio = agora ?? (dados ? Date.parse(dados.agora) : inicio);
-  const instante = ajustes?.encerradaEm ? Math.min(relogio, Date.parse(ajustes.encerradaEm)) : relogio;
-  const total = dados?.kpis.estoqueLitros ?? 0;
-  const real = dados?.kpis.estoqueRestanteL ?? 0;
-  const esperado = litrosEsperados(total, ajustes?.inicioContagem ?? HORARIO_FESTA.inicio, ajustes?.fimContagem ?? HORARIO_FESTA.fim, instante);
-  const progressoTempo = Math.min(1, Math.max(0, (instante - inicio) / (fim - inicio)));
-  const statusRelogio = instante < inicio ? "Começa em" : instante >= fim ? "Encerrada" : "Faltam";
-  const tempoRestante = instante >= fim ? null : duracao((instante < inicio ? inicio : fim) - instante);
+  const topo = (
+    <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between gap-3 px-4.5 pt-[max(0.75rem,env(safe-area-inset-top))] lg:static lg:border-b lg:border-border lg:px-0 lg:pt-5 lg:pb-4">
+      <h1><Marca /></h1>
+      <div className="flex items-center gap-3">
+        {offline && dados && <span role="status" className="rounded-full bg-card px-3 py-1 text-xs font-medium text-error">Sem conexão</span>}
+        <NavegacaoEvento atual="inicio" />
+        <LinkPerfil />
+      </div>
+    </header>
+  );
+  const aviso = (titulo: string, texto: string, acao?: React.ReactNode) => (
+    <div className="px-5 pt-28 lg:px-0 lg:pt-8">
+      <Alert>
+        <CircleAlert aria-hidden="true" />
+        <AlertTitle>{titulo}</AlertTitle>
+        <AlertDescription className="space-y-3"><p>{texto}</p>{acao}</AlertDescription>
+      </Alert>
+    </div>
+  );
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[1280px] flex-col gap-4 px-4 pt-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] sm:px-6 lg:gap-6 lg:pt-5 lg:pb-8">
-      <header className="flex items-center justify-between gap-3 border-b border-border pb-2">
-        <div className="flex min-w-0 items-center gap-2.5">
-          <LogoChoppBi className="size-8 shrink-0 sm:size-10" />
-          <p className="font-display text-lg/6 font-bold tracking-tight text-foreground sm:text-2xl/7">{TEMA.nomeApp}</p>
-          {offline && <span role="status" className="text-xs font-medium text-error sm:text-sm">Sem conexão</span>}
-        </div>
-        <div className="flex items-center gap-3">
-          <NavegacaoEvento atual="inicio" />
-          {token && <LinkBotaoChopp href="/copo" rotulo="Registrar copo" compacto className="hidden w-auto lg:inline-flex" />}
-          <LinkPerfil />
-        </div>
-      </header>
-
-      {VIDEO_ENCERRAMENTO && (
-        <Link
-          href="/video"
-          className="group flex items-center gap-4 rounded-2xl bg-tinta p-4 text-white shadow-md transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:p-5"
-        >
-          <span aria-hidden="true" className="grid size-12 shrink-0 place-items-center rounded-full bg-cerveja text-tinta">
-            <Clapperboard className="size-6" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-display text-lg/6 font-bold sm:text-xl">Obrigado por fazer parte! O vídeo da festa chegou 🎬</span>
-            <span className="block text-sm text-white/80">Pódio, destaques e as fotos de todo mundo. Toque para assistir.</span>
-          </span>
-          <ChevronRight aria-hidden="true" className="size-5 shrink-0 transition-transform group-hover:translate-x-0.5" />
-        </Link>
-      )}
-
-      {semConvite ? (
-        <Alert>
-          <CircleAlert aria-hidden="true" />
-          <AlertTitle>Acesse pelo convite</AlertTitle>
-          <AlertDescription>Abra o link enviado pela organização para ver o placar.</AlertDescription>
-        </Alert>
-      ) : dados ? (
-        // No desktop, copo e relógio lado a lado; no celular, um embaixo do outro.
-        <div className="flex flex-1 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-center lg:gap-10">
-          <PainelCopo
-            visao={visao}
-            aoInverter={() => setVisao((v) => (v === "real" ? "esperado" : "real"))}
-            real={real}
-            esperado={esperado}
-            total={total}
-          />
-
-          <div className="flex flex-col gap-4 lg:gap-6">
-          <section aria-labelledby="relogio-titulo" className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-6 lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:p-6">
-            <div className="min-w-0 space-y-0.5 text-right">
-              <p id="relogio-titulo" className="font-display text-[clamp(0.9rem,4.6vw,1.125rem)] leading-tight font-bold tracking-tight tabular-nums sm:text-2xl/8">
-                {statusRelogio}{tempoRestante && <> <span className="block whitespace-nowrap sm:inline">{tempoRestante}</span></>}
-              </p>
-              <p className="text-[clamp(0.68rem,3.3vw,0.75rem)] text-muted-foreground tabular-nums sm:text-sm">
-                {rotuloHora(inicio)} – {rotuloHora(fim)}
-              </p>
-            </div>
-            <RelogioContagem
-              tempo={progressoTempo}
-              consumoReal={total > 0 ? 1 - real / total : 0}
-              className="w-[clamp(4.5rem,24vw,6rem)] sm:w-32 lg:w-40"
-            />
-            <ul className="min-w-0 space-y-1 text-[clamp(0.68rem,3.4vw,0.875rem)] whitespace-nowrap tabular-nums">
-              <li className="flex items-center gap-1.5 sm:gap-2">
-                <span className="h-1 w-3 shrink-0 rounded-full bg-tinta sm:w-4" aria-hidden="true" />
-                Esperado <span className="font-semibold">{num(progressoTempo * 100)}%</span>
-              </li>
-              <li className="flex items-center gap-1.5 sm:gap-2">
-                <span className="h-1 w-3 shrink-0 rounded-full bg-cerveja sm:w-4" aria-hidden="true" />
-                Real <span className="font-semibold">{num(total > 0 ? (1 - real / total) * 100 : 0)}%</span>
-              </li>
-            </ul>
-          </section>
-          <Forecast dados={dados} />
+    <main className="relative mx-auto min-h-dvh w-full max-w-[560px] pb-[calc(7rem+env(safe-area-inset-bottom))] lg:max-w-[1180px] lg:px-6 lg:pb-10">
+      {topo}
+      {semConvite ? aviso("Acesse pelo convite", "Abra o link enviado pela organização para entrar na festa.")
+        : dados ? <Festa dados={dados} eu={eu} logado={Boolean(token)} token={token ?? null} agora={agora} aoResponder={atualizarAgora} />
+        : offline ? aviso("Não deu para carregar a festa", "Confira a conexão e tente de novo.",
+          <Button type="button" variant="outline" size="touch" onClick={atualizarAgora}>Tentar novamente</Button>)
+        : (
+          <div aria-hidden="true" className="space-y-4 lg:pt-8">
+            <Skeleton className="h-[340px] rounded-none motion-reduce:animate-none lg:rounded-3xl" />
+            <Skeleton className="mx-5 h-28 motion-reduce:animate-none" />
           </div>
-        </div>
-      ) : offline ? (
-        <Alert>
-          <CircleAlert aria-hidden="true" />
-          <AlertTitle>Não deu para carregar o placar</AlertTitle>
-          <AlertDescription className="space-y-3">
-            <p>Confira a conexão e tente de novo.</p>
-            <Button type="button" variant="outline" onClick={() => setTentativa((t) => t + 1)}>Tentar novamente</Button>
-          </AlertDescription>
-        </Alert>
-      ) : (
-        <div className="grid flex-1 grid-cols-2 gap-3 sm:gap-5" aria-hidden="true">
-          <Skeleton className="min-h-80 motion-reduce:animate-none" />
-          <Skeleton className="min-h-80 motion-reduce:animate-none" />
-        </div>
-      )}
-
+        )}
       <BarraInferior atual="inicio" />
     </main>
   );
 }
 
-function Forecast({ dados }: { dados: Dashboard }) {
-  const previsao = calcularPrevisaoEstoque(dados.kpis, dados.agora);
-  const texto = previsao.horario
-    ? `${TEMA.acabaAs} ${previsao.data ? `${previsao.data}, ` : ""}${previsao.texto}`
-    : previsao.duraAteOFim ? previsao.texto : previsao.texto === "Esgotado" ? TEMA.acabou : null;
-  if (!texto || dados.ajustes.encerradaEm) return null;
+function Festa({ dados, eu, logado, token, agora, aoResponder }: {
+  dados: Dashboard; eu: Eu | null; logado: boolean; token: string | null; agora: number; aoResponder: () => void;
+}) {
+  const { momentos, kpis, ajustes } = dados;
+  const ultimo = momentos.at(-1);
+  const encerrada = Boolean(ajustes.encerradaEm);
+  const fim = Date.parse(ajustes.fimContagem);
+  const reta = agora >= fim - AVISO_CARONA_MIN * 60_000;
+  const meta = ajustes.metaBrindes;
+  const metaBatida = meta > 0 && kpis.brindes >= meta;
+
   return (
-    <p role="status" aria-label={TEMA.previsao}
-      className="mx-auto flex w-full max-w-xl items-center gap-2 rounded-xl border border-cerveja/55 bg-cerveja/10 px-3 py-2 text-sm font-medium tabular-nums">
-      <TrendingDown className="size-4 shrink-0 text-primary" aria-hidden="true" /> {texto}
-    </p>
+    <div className="lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-10 lg:pt-8">
+      <Destaque momento={ultimo} fim={encerrada || reta} agora={agora} />
+      <div className="min-w-0 lg:flex lg:flex-col lg:justify-center">
+        <h2 className="mt-6 px-5 font-display text-[clamp(1.25rem,6.2vw,1.5rem)]/tight font-extrabold tracking-tight italic lg:mt-0 lg:px-0 lg:text-3xl">Do primeiro brinde ao último</h2>
+        {momentos.length > 0 ? (
+          <Link href="/linha-do-tempo" aria-label="Ver a linha do tempo da festa"
+            className="mt-1 flex gap-1.5 overflow-x-auto px-4.5 py-3 [scrollbar-width:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:-mx-2 lg:px-2">
+            {momentos.map((m, i) => (
+              <span key={m.id} className={cn("foto-impressa relative w-[150px] shrink-0", ["-rotate-3", "rotate-2", "-rotate-2", "rotate-1"][i % 4])}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={miniaturaFoto(m.foto, "feed")} alt={`Foto de ${m.nome}`} loading="lazy" className="h-[95px] w-full object-cover object-[50%_35%]" />
+                <time dateTime={m.criadoEm} className="absolute -right-1 -bottom-1 -rotate-3 rounded-lg bg-cerveja px-2.5 pt-1.5 pb-1 font-display text-base/none font-extrabold text-tinta">{hora(m.criadoEm)}</time>
+              </span>
+            ))}
+          </Link>
+        ) : <p className="mt-1.5 px-5 text-[15px] text-muted-foreground lg:px-0">As fotos da festa aparecem aqui, na ordem em que acontecem.</p>}
+
+        <div className="mt-3 grid gap-3 px-5 lg:mt-5 lg:px-0">
+          <Momentos eu={eu} token={token} agora={agora} encerrada={encerrada} fim={reta ? fim : null} aoResponder={aoResponder} />
+          <div className="grid grid-cols-[minmax(0,1.38fr)_minmax(0,1fr)] gap-3">
+            <Link href={logado ? "/dashboard" : "/?destino=/inicio"} className={cn(cartao, "flex min-h-26 min-w-0 items-center gap-3 p-3")}>
+              {eu ? (
+                <>
+                  <AvatarPessoa foto={eu.participante.foto} nome={eu.participante.nome} className="size-[clamp(3rem,17vw,4.5rem)] shrink-0 ring-3 ring-cerveja" classNameIniciais="bg-areia font-display text-xl font-extrabold" />
+                  <span className="min-w-0 text-[15px]/5 font-medium">
+                    <b className="mb-0.5 block font-display text-[clamp(1.1rem,6vw,1.55rem)]/tight font-black tracking-tight">{eu.posicao ? `${num(eu.posicao)}º lugar` : "Sua vez!"}</b>
+                    {eu.brindes === 0 ? "Faça o 1º brinde" : `${num(eu.brindes)} ${eu.brindes === 1 ? "brinde" : "brindes"}`}
+                  </span>
+                </>
+              ) : logado ? <span className="text-[15px] text-muted-foreground">Carregando seu placar…</span> : (
+                <span className="text-[15px]/5"><b className="block font-display text-xl font-black">Entre na festa</b>Faça seu cadastro para brindar.</span>
+              )}
+            </Link>
+            <Link href={metaBatida && !encerrada ? "/copo?galera=1" : "/dashboard"} className={cn(cartao, "flex min-h-26 min-w-0 items-center gap-2.5 p-3")}>
+              <Faiscas className="h-5 w-9 shrink-0 max-[359px]:hidden" />
+              <span className="min-w-0 text-[13px]/4.5 font-medium">
+                <b className="mb-0.5 block font-display text-[27px]/none font-extrabold tracking-tight tabular-nums">{num(kpis.brindes)}</b>
+                {encerrada || !(meta > 0) ? (kpis.brindes === 1 ? "brinde na festa" : "brindes na festa")
+                  : metaBatida ? "meta batida! tire a foto" : `${meta - kpis.brindes === 1 ? "falta" : "faltam"} ${num(meta - kpis.brindes)} pra foto`}
+              </span>
+            </Link>
+          </div>
+        </div>
+      </div>
+      {logado && metaBatida && !encerrada && <MetaBatida meta={meta} batidaEm={kpis.metaBatidaEm ?? String(meta)} foto={ultimo?.foto} />}
+    </div>
   );
 }
 
-const ROTULO = { real: TEMA.restante, esperado: "Estoque esperado" } as const;
-
-function PainelCopo({
-  visao,
-  aoInverter,
-  real,
-  esperado,
-  total,
-}: {
-  visao: "real" | "esperado";
-  aoInverter: () => void;
-  real: number;
-  esperado: number;
-  total: number;
-}) {
-  const outra = visao === "real" ? "esperado" : "real";
-  const litros = visao === "real" ? real : esperado;
-  const litrosMarca = visao === "real" ? esperado : real;
+function Destaque({ momento, fim, agora }: { momento?: Momento; fim: boolean; agora: number }) {
+  if (!momento) {
+    return (
+      <section aria-label="Começo da festa" className="relative grid h-[clamp(16rem,40dvh,21.5rem)] place-items-center bg-card pt-16 lg:h-full lg:min-h-[30rem] lg:rounded-3xl lg:pt-0">
+        <div className="space-y-3 text-center">
+          <Faiscas className="mx-auto h-10" />
+          <p className="etiqueta text-[26px]">Bora brindar?</p>
+          <p className="px-8 pt-1 text-[15px] text-muted-foreground">A primeira foto da festa abre o álbum.</p>
+        </div>
+      </section>
+    );
+  }
+  const frase = momento.texto || (fim ? "Que noite, hein?" : "Saúde!");
   return (
-    <section aria-labelledby="copo-titulo" className="flex flex-1 flex-col items-center gap-2 sm:gap-3">
-      <h1 id="copo-titulo" className="text-center font-display text-2xl/8 font-bold tracking-tight sm:text-4xl/11">
-        {ROTULO[visao]}
-      </h1>
-      <Card className="w-full max-w-xl flex-1 border border-border bg-card ring-0 [--card-spacing:--spacing(3)] sm:[--card-spacing:--spacing(5)]">
-        <CardContent className="relative flex h-full flex-col items-center gap-2 sm:gap-3">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={aoInverter}
-            aria-label={`Inverter: mostrar ${ROTULO[outra].toLowerCase()} no copo`}
-            className="absolute top-0 right-1 text-muted-foreground after:absolute after:-inset-2 hover:text-foreground sm:right-3"
-          >
-            <ArrowDownUp aria-hidden="true" />
-            Inverter
-          </Button>
-          <div className="flex w-full flex-1 items-center justify-center pt-6">
-            <CopoGrande
-              fracao={total > 0 ? litros / total : 0}
-              marca={total > 0 ? litrosMarca / total : undefined}
-              rotuloMarca={outra}
-              rotuloNivel={visao}
-              className="max-h-[min(40vh,calc(100dvh-30rem))] w-auto max-w-full lg:max-h-[33vh]"
-            />
-          </div>
-          <div className="text-center">
-            <p className="font-display text-4xl/10 font-bold tracking-tight tabular-nums sm:text-6xl/[1.05]">
-              {num(litros, 1)}
-              <span className="ml-1 text-lg font-semibold text-muted-foreground sm:text-2xl">L</span>
-            </p>
-            <p className="text-sm text-muted-foreground tabular-nums">de {num(total)} L</p>
-            <p className="mt-1 inline-flex items-center gap-2 text-sm tabular-nums">
-              <span className="w-4 border-t-2 border-dotted border-[#6b7785]" aria-hidden="true" />
-              {outra === "real" ? "Real" : "Esperado"} <span className="font-semibold">{num(litrosMarca, 1)} L</span>
-            </p>
-          </div>
-        </CardContent>
-      </Card>
+    <section aria-label="Último momento" className="relative">
+      <Link href="/feed" className="block focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:h-full">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img key={momento.id} src={momento.foto} alt={`Foto mais recente, de ${momento.nome}`} fetchPriority="high"
+          className="h-[clamp(16rem,40dvh,21.5rem)] w-full object-cover object-[50%_35%] motion-safe:animate-in motion-safe:fade-in lg:h-[min(68dvh,38rem)] lg:rounded-3xl" />
+        <span aria-hidden="true" className="absolute inset-x-0 top-0 h-28 bg-linear-to-b from-background/85 to-transparent lg:hidden" />
+        <span className={cn("etiqueta absolute bottom-3 left-4.5 max-w-[calc(100%-2.25rem)] wrap-anywhere", frase.length > 24 ? "text-lg" : "text-[26px]")}>
+          <span className="line-clamp-2">{frase}</span>
+        </span>
+      </Link>
+      <p className="px-5 pt-2 text-right text-[13px] font-medium text-muted-foreground lg:px-0">{momento.nome}, {haQuanto(momento.criadoEm, agora)}</p>
     </section>
+  );
+}
+
+/** Um aviso por vez: convite para confirmar, depois missão, depois o fim da festa. */
+function Momentos({ eu, token, agora, encerrada, fim, aoResponder }: {
+  eu: Eu | null; token: string | null; agora: number; encerrada: boolean; fim: number | null; aoResponder: () => void;
+}) {
+  const convite = eu?.convites[0];
+  if (convite && token) return <Convite key={convite.registroId} convite={convite} token={token} pausado={!convite.galera && Boolean(eu?.ritmo.pausado)} aoResponder={aoResponder} />;
+  const missao = eu?.missao;
+  const faltam = missao ? Math.ceil((Date.parse(missao.fim) - agora) / 60_000) : 0;
+  if (missao && !missao.cumprida && faltam > 0) {
+    return (
+      <Link href="/copo" className="flex min-h-17 items-center gap-4 rounded-2xl bg-cerveja px-4 py-3 text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        <Zap className="size-8 shrink-0 fill-destaque text-destaque" aria-hidden="true" />
+        <span className="min-w-0"><b className="block font-display text-xl/6 font-extrabold tracking-tight wrap-anywhere">{missao.texto}</b>
+          <span className="text-[13px]">Missão relâmpago: vale 2, acaba em {faltam} min</span></span>
+      </Link>
+    );
+  }
+  if (encerrada) {
+    const video = VIDEO_ENCERRAMENTO;
+    const Icone = video ? Clapperboard : Trophy;
+    return (
+      <Link href={video ? "/video" : "/premios"} className="flex min-h-15 items-center gap-3.5 rounded-2xl bg-cerveja px-4 py-2 text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+        <Icone className="size-7 shrink-0" aria-hidden="true" />
+        <span className="min-w-0 flex-1"><b className="block font-display text-xl/6 font-extrabold tracking-tight">{video ? "O vídeo da festa chegou" : "Prêmios da festa"}</b>
+          <span className="text-[13px]">{video ? "Com as fotos de todo mundo." : "Veja quem levou cada um."}</span></span>
+        <ChevronRight className="size-5.5 shrink-0" aria-hidden="true" />
+      </Link>
+    );
+  }
+  if (fim !== null) return <VoltarPraCasa destaque nota={agora < fim ? `A festa acaba às ${rotuloHora(fim)}. Bebeu? Não dirija.` : "A festa acabou. Bebeu? Não dirija."} />;
+  return null;
+}
+
+function Convite({ convite, token, pausado, aoResponder }: { convite: ConviteBrinde; token: string; pausado: boolean; aoResponder: () => void }) {
+  const [enviando, setEnviando] = useState(false);
+  const [erro, setErro] = useState("");
+
+  async function responder(aceitar: boolean) {
+    setEnviando(true);
+    setErro("");
+    try {
+      await lerResposta(await fetch("/api/marcacoes", {
+        method: "POST", headers: { "x-token": token, "content-type": "application/json" },
+        body: JSON.stringify({ registroId: convite.registroId, aceitar }),
+      }));
+      aoResponder();
+    } catch (falha) {
+      setErro(falha instanceof TypeError ? "A conexão falhou. Tente de novo." : (falha as Error).message);
+      setEnviando(false);
+    }
+  }
+
+  return (
+    <section aria-label="Convite de brinde" className="rounded-2xl border-2 border-cerveja bg-card p-3.5">
+      <div className="flex items-center gap-3">
+        {convite.foto && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={miniaturaFoto(convite.foto, "feed")} alt="" className="foto-impressa h-14 w-18 shrink-0 -rotate-3 object-cover object-[50%_35%]" />
+        )}
+        <p className="min-w-0 text-[15px]/5">
+          <b className="block font-display text-xl/6 font-extrabold tracking-tight wrap-anywhere">{convite.galera ? "Você na foto da galera?" : `Brindou com ${convite.nome}?`}</b>
+          {pausado ? "Agora vai uma água! Depois dela você confirma." : `${convite.nome} marcou você. Confirme e ganhe 1 brinde.`}
+        </p>
+      </div>
+      {erro && <p role="alert" className="mt-2 text-sm text-error">{erro}</p>}
+      <div className="mt-3 flex gap-2">
+        {pausado
+          ? <Link href="/copo?tipo=agua" className={cn(buttonVariants({ size: "touch" }), "flex-1")}><Droplet aria-hidden="true" /> Brindar com água</Link>
+          : <Button type="button" size="touch" className="flex-1" disabled={enviando} onClick={() => void responder(true)}>Confirmar</Button>}
+        <Button type="button" size="touch" variant="ghost" disabled={enviando} onClick={() => void responder(false)}>Não fui eu</Button>
+      </div>
+    </section>
+  );
+}
+
+/** Tela cheia da meta: aparece uma vez por aparelho para cada meta batida. */
+function MetaBatida({ meta, batidaEm, foto }: { meta: number; batidaEm: string; foto?: string }) {
+  const [aberta, setAberta] = useState(false);
+  useEffect(() => {
+    let vista: string | null = null;
+    try { vista = localStorage.getItem(CHAVE_META); } catch {}
+    if (vista !== batidaEm) queueMicrotask(() => setAberta(true));
+  }, [batidaEm]);
+  function fechar() {
+    setAberta(false);
+    try { localStorage.setItem(CHAVE_META, batidaEm); } catch {}
+  }
+  return (
+    <Dialog open={aberta} onOpenChange={(abrir) => { if (!abrir) fechar(); }}>
+      <DialogContent showCloseButton={false} className="flex h-dvh max-w-none flex-col gap-0 overflow-y-auto rounded-none bg-background px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.75rem,env(safe-area-inset-bottom))] text-center ring-0 sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:max-w-md sm:rounded-3xl">
+        <DialogClose aria-label="Fechar" className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-ring"><X className="size-7" strokeWidth={2.4} aria-hidden="true" /></DialogClose>
+        <Faiscas className="mx-auto mt-3 h-12 shrink-0" />
+        <DialogTitle className="mt-3 font-display text-primary">
+          <span className="block text-[clamp(5rem,34vw,8.5rem)]/[0.9] font-black tracking-tighter tabular-nums">{num(meta)}</span>
+          <span className="mt-2 block text-[clamp(2.25rem,12vw,2.9rem)]/none font-black tracking-tight">brindes!</span>
+        </DialogTitle>
+        {foto && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={foto} alt="" className="foto-impressa mx-auto mt-6 h-[clamp(7rem,21dvh,11rem)] w-[86%] rotate-3 object-cover object-[50%_35%] p-2" />
+        )}
+        <p className="mt-7 font-display text-2xl font-extrabold tracking-tight">Todo mundo pra foto!</p>
+        <p className="mt-1.5 text-[17px]/6 text-muted-foreground">A festa bateu a meta junta.<br />Quem aparecer ganha 1 brinde.</p>
+        <div className="mt-auto pt-6">
+          <Link href="/copo?galera=1" onClick={fechar} className={cn(buttonVariants({ size: "action" }), "h-15 w-full text-[17px]")}><Camera className="size-5.5" aria-hidden="true" /> Tirar a foto da galera</Link>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

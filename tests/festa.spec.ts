@@ -15,10 +15,10 @@ const jpegMinimo = Buffer.from("/9j/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQY
 
 test.beforeEach(async ({ request }) => {
   expect((await request.post("/api/admin", { headers: admin, data: { acao: "apagarTudo", confirmacao: "APAGAR TUDO" } })).ok()).toBeTruthy();
-  expect((await request.post("/api/admin", { headers: admin, data: { acao: "ajustes", copoMl: 300, estoqueLitros: 50 } })).ok()).toBeTruthy();
+  expect((await request.post("/api/admin", { headers: admin, data: { acao: "ajustes", metaBrindes: 100, inicioContagem: "2027-12-11T14:30:00Z", fimContagem: "2027-12-11T21:00:00Z" } })).ok()).toBeTruthy();
 });
 
-test("convite, estimativa no celular e acesso salvo neste aparelho", async ({ page, browser, baseURL }) => {
+test("convite, primeiro brinde no celular e acesso salvo neste aparelho", async ({ page, browser, baseURL }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.getByText("Acesso pelo convite da festa")).toBeVisible();
@@ -43,21 +43,22 @@ test("convite, estimativa no celular e acesso salvo neste aparelho", async ({ pa
     mimeType: "image/png",
     buffer: await sharp(selfie).resize(800, 800).png().toBuffer(),
   });
-  await expect(page.getByText("Quanto chopp tem no copo?")).toHaveCount(0);
-  await expect(page.getByText(/Meio cheio|Super cheio/)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Quem brindou junto?" })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 720 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   await page.route("**/api/copos", async (rota) => {
     await rota.fetch();
     await rota.abort("failed");
   }, { times: 1 });
-  await page.getByRole("button", { name: "Registrar copo" }).click();
+  const brindar = page.getByRole("button", { name: "Brindar", exact: true });
+  await brindar.click();
   await expect(page.getByText(/Sua foto foi mantida/)).toBeVisible();
-  await page.getByRole("button", { name: "Registrar copo" }).click();
-  await expect(page.getByText("Copo registrado · ≈ 300 ml")).toBeVisible();
+  await brindar.click();
+  await expect(page.getByText("Brinde feito!")).toBeVisible();
+  await expect(page.getByText("Você tem 1 brinde e está em 1º.")).toBeVisible();
 
   await page.goto("/feed");
-  const abrirFoto = page.getByRole("button", { name: /Ampliar selfie de Ana Teste/ });
+  const abrirFoto = page.getByRole("button", { name: /Ampliar foto de Ana Teste/ });
   const fotoNaLista = abrirFoto.getByRole("img");
   await expect(fotoNaLista).toHaveAttribute("src", /\?tamanho=feed$/);
   const miniatura = new URL((await fotoNaLista.getAttribute("src"))!, baseURL);
@@ -98,8 +99,8 @@ test("convite, estimativa no celular e acesso salvo neste aparelho", async ({ pa
     await outro.context().addCookies([sessao!]);
     await outro.goto("/?destino=/copo");
     await expect(outro).toHaveURL(/\/copo$/);
-    await expect(outro.getByText("Ana Teste")).toBeVisible();
-    await expect(outro.getByText(/Último copo às/)).toBeVisible();
+    await expect(outro.getByRole("heading", { name: "O que vai no copo?" })).toBeVisible();
+    await expect(outro.getByText("1 drink na última hora")).toBeVisible();
   } finally {
     await outro.close();
   }
@@ -118,9 +119,9 @@ test("convite, estimativa no celular e acesso salvo neste aparelho", async ({ pa
       };
     });
     await painel.goto("/dashboard");
-    await expect(painel.getByRole("region", { name: "Consumo acumulado" })).toBeVisible();
+    await expect(painel.getByRole("region", { name: "Brindes ao longo da festa" })).toBeVisible();
     await expect(painel.locator("html")).toHaveAttribute("data-perfil-pendente", "sim");
-    const grafico = painel.getByRole("region", { name: "Consumo acumulado" });
+    const grafico = painel.getByRole("region", { name: "Brindes ao longo da festa" });
     await expect(grafico.locator(".recharts-wrapper")).toHaveCount(0);
     await grafico.scrollIntoViewIfNeeded();
     await expect(grafico.locator(".recharts-wrapper")).toBeVisible();
@@ -142,9 +143,11 @@ test("convite, estimativa no celular e acesso salvo neste aparelho", async ({ pa
     await telao.goto("/admin");
     await telao.getByLabel("Senha de administração").fill("admin-e2e");
     await telao.getByRole("button", { name: "Entrar", exact: true }).click();
-    await expect(telao.getByLabel("Estoque inicial (L)")).toHaveValue("50");
-    await telao.getByRole("button", { name: "Liberar 30 L" }).click();
-    await expect(telao.getByText("Reserva liberada · 80 L no total")).toBeVisible();
+    await expect(telao.getByLabel("Meta de brindes")).toHaveValue("100");
+    await telao.getByLabel("Meta de brindes").fill("250");
+    await telao.getByRole("button", { name: "Salvar ajustes" }).click();
+    await expect(telao.getByText("Ajustes salvos.")).toBeVisible();
+    expect((await (await telao.request.get("/api/dashboard")).json()).ajustes.metaBrindes).toBe(250);
   } finally {
     await telao.close();
   }
@@ -224,11 +227,11 @@ test("unifica cadastros e recupera o perfil principal com código da organizaç�
   expect(dados.participante.id).toBe(participante.id);
   expect(dados.token === token).toBe(false);
   await expect(page).toHaveURL(/\/copo$/);
-  await expect(page.getByText("Último copo às", { exact: false })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /Agora vai\s*uma água!/ })).toBeVisible();
 
   await page.goto("/perfil");
-  await expect(page.getByText("2 drinks registrados", { exact: true })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Resumo da festa" })).toContainText("2 drinks");
+  await expect(page.getByText("3 drinks registrados", { exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Resumo da festa" })).toContainText("3 drinks");
 
   expect((await request.get("/api/eu", { headers: { "x-token": token } })).status()).toBe(404);
   const reenvio = await request.post("/api/participantes", { data: recuperar, headers: { "x-envio-id": resposta.request().headers()["x-envio-id"] } });
@@ -274,22 +277,21 @@ test("cadastro oferece galeria enquanto a câmera aguarda permissão e permite r
   await page.getByRole("checkbox", { name: aceiteCadastro }).check();
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   await expect(page).not.toHaveURL(/\/$|convite/);
-  await page.getByRole("link", { name: "Feed" }).click();
+  await page.getByRole("link", { name: "Fechar" }).click();
+  await page.getByRole("link", { name: "Feed", exact: true }).click();
   const avatarTopo = page.getByRole("link", { name: "Meu perfil" }).locator("img");
   await expect.poll(() => avatarTopo.evaluate((img: HTMLImageElement) => (img.hidden ? 0 : img.naturalWidth)).catch(() => 0), { timeout: 15_000 }).toBeGreaterThan(0);
 });
 
-test("relógio fica legível em telas estreitas antes da festa", async ({ page }) => {
+test("antes da festa o Início convida para o primeiro brinde, sem estoque nem carona", async ({ page }) => {
   await page.goto(convite);
-  await page.clock.setFixedTime(new Date("2027-12-10T23:25:00-03:00"));
-  for (const largura of [360, 393]) {
+  for (const largura of [320, 360, 393]) {
     await page.setViewportSize({ width: largura, height: 740 });
     await page.goto("/inicio");
-    await expect(page.getByRole("heading", { name: "Chopp restante" })).toBeVisible();
-    const relogio = page.getByRole("region", { name: /Começa em 12h05/ });
-    const duracao = await relogio.getByText("12h05", { exact: true }).boundingBox();
-    const mostrador = await relogio.locator("svg").boundingBox();
-    expect(duracao!.x + duracao!.width).toBeLessThan(mostrador!.x);
+    await expect(page.getByText("Bora brindar?")).toBeVisible();
+    await expect(page.getByText("Entre na festa")).toBeVisible();
+    await expect(page.getByText(/estoque|barril|litros?|\d ?ml/i)).toHaveCount(0);
+    await expect(page.getByText("Voltar pra casa")).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(largura);
   }
 });
@@ -311,35 +313,34 @@ test("painel desktop e telão mantêm indicadores, gráfico e rankings dentro da
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/dashboard");
-  const grafico = page.getByRole("region", { name: "Consumo acumulado" });
+  const grafico = page.getByRole("region", { name: "Brindes ao longo da festa" });
   const ranking = page.getByRole("region", { name: "Ranking individual" });
-  const times = page.getByRole("region", { name: "Consumo por time" });
+  const times = page.getByRole("region", { name: "Brindes por time" });
   const perguntas = page.getByRole("region", { name: "Perguntas temáticas" });
-  const consumo = page.getByRole("region", { name: "Resumo de consumo" });
-  const indicadores = page.getByRole("region", { name: "Ritmo, participantes e estoque" });
+  const consumo = page.getByRole("region", { name: "Resumo da festa" });
+  const indicadores = page.getByRole("region", { name: "Ritmo, participantes e meta" });
   await expect(grafico.locator(".recharts-wrapper")).toBeVisible();
   await expect(ranking).toBeVisible();
   expect((await ranking.boundingBox())!.x).toBeGreaterThan((await grafico.boundingBox())!.x);
   expect(Math.abs((await consumo.boundingBox())!.y - (await indicadores.boundingBox())!.y)).toBeLessThan(2);
   await expect(perguntas.locator("dt")).toHaveText([
-    "Quem bebeu mais na festa?",
-    "Qual time bebeu mais?",
-    "Qual time bebeu mais por pessoa?",
-    "Quem mais bebeu na última hora?",
+    "Quem brindou mais na festa?",
+    "Qual time brindou mais?",
+    "Qual time brindou mais por pessoa?",
+    "Quem mais brindou na última hora?",
     "Qual a foto mais curtida da festa?",
     "Quem está mais hidratado?",
-    "Quem mais tomou drinks?",
     "Quem mais movimentou o feed?",
   ]);
-  await expect(perguntas.locator("dd")).toHaveCount(8);
-  await expect(perguntas.locator("dd").nth(1)).toContainText("2 bebidas");
+  await expect(perguntas.locator("dd")).toHaveCount(7);
+  await expect(perguntas.locator("dd").nth(1)).toContainText("2 brindes");
 
   // Mantém as dimensões emuladas mesmo nos navegadores que redimensionam a janela ao entrar em tela cheia.
   await page.evaluate(() => Object.defineProperty(document.documentElement, "requestFullscreen", { value: undefined }));
   await page.getByRole("button", { name: "Modo telão" }).click();
   await expect(page.getByRole("group", { name: "Telas do telão" })).toBeVisible();
   await expect(perguntas.locator("dt")).toHaveCount(4);
-  // No telão, "Consumo por time" vira a corrida dos 5 primeiros times.
+  // No telão, "Brindes por time" vira a corrida dos 5 primeiros times.
   const corrida = page.getByRole("region", { name: "Corrida dos times" });
   await expect(corrida.getByRole("listitem")).toHaveCount(5);
   await expect(corrida).toContainText("+1 time");
@@ -367,12 +368,12 @@ test("painel desktop e telão mantêm indicadores, gráfico e rankings dentro da
   await page.getByRole("button", { name: "Sair do telão" }).click();
   await expect(times.getByRole("button", { name: "Ver todos os 6 times" })).toBeVisible();
   await page.setViewportSize({ width: 320, height: 680 });
-  await expect(perguntas.locator("dt")).toHaveCount(8);
-  await expect(perguntas.getByText("Quem mais bebeu na última hora?")).toBeVisible();
+  await expect(perguntas.locator("dt")).toHaveCount(7);
+  await expect(perguntas.getByText("Quem mais brindou na última hora?")).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
-test("consumo por time classifica por total e média no painel e alterna no telão", async ({ page }) => {
+test("brindes por time classifica por total e média no painel e alterna no telão", async ({ page }) => {
   await page.goto(convite);
   const foto = { name: "selfie.png", mimeType: "image/png", buffer: await readFile(selfie) };
   for (const [indice, area] of ["Vendas", "Vendas", "Tecnologia", "Vendas", "Vendas"].entries()) {
@@ -394,25 +395,25 @@ test("consumo por time classifica por total e média no painel e alterna no tel�
 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/dashboard");
-  const times = page.getByRole("region", { name: "Consumo por time" });
+  const times = page.getByRole("region", { name: "Brindes por time" });
   const primeiro = times.getByRole("listitem").first();
-  await expect(times.getByRole("button", { name: "Total de bebidas", pressed: true })).toBeVisible();
-  await expect(primeiro).toHaveText(/Vendas.*3 bebidas/);
+  await expect(times.getByRole("button", { name: "Total de brindes", pressed: true })).toBeVisible();
+  await expect(primeiro).toHaveText(/Vendas.*3 brindes/);
   await times.getByRole("button", { name: "Média por pessoa" }).click();
   await expect(primeiro).toHaveText(/Tecnologia.*1,0 por pessoa/);
   await expect(times.getByRole("listitem").last()).toHaveText(/Vendas.*0,8 por pessoa/);
   await page.setViewportSize({ width: 320, height: 680 });
   await expect(times.getByRole("button", { name: "Média por pessoa", pressed: true })).toBeVisible();
-  await times.getByRole("button", { name: "Total de bebidas" }).click();
-  await expect(primeiro).toHaveText(/Vendas.*3 bebidas/);
+  await times.getByRole("button", { name: "Total de brindes" }).click();
+  await expect(primeiro).toHaveText(/Vendas.*3 brindes/);
 
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.clock.install();
   await page.goto("/tv");
   const corrida = page.getByRole("region", { name: "Corrida dos times" });
   const lider = corrida.getByRole("listitem").first();
-  await expect(corrida.getByText("Total de bebidas", { exact: true })).toBeVisible();
-  await expect(lider).toHaveText(/Vendas.*3 bebidas/);
+  await expect(corrida.getByText("Total de brindes", { exact: true })).toBeVisible();
+  await expect(lider).toHaveText(/Vendas.*3 brindes/);
   await page.clock.fastForward(8_000);
   await expect(corrida.getByText("Média por pessoa", { exact: true })).toBeVisible();
   await expect(lider).toHaveText(/Tecnologia.*1,0 por pessoa/);
@@ -421,9 +422,7 @@ test("consumo por time classifica por total e média no painel e alterna no tel�
   await expect(corrida.getByText("Média por pessoa", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Retomar apresentação" }).click();
   await page.clock.fastForward(8_000);
-  await expect(page.getByRole("region", { name: /Ranking de drinks/ })).toBeVisible();
-  await page.clock.fastForward(8_000);
-  await expect(lider).toHaveText(/Vendas.*3 bebidas/);
+  await expect(lider).toHaveText(/Vendas.*3 brindes/);
 });
 
 test("telão alterna diretamente entre painel e fotos do feed com reações", async ({ page }) => {
@@ -471,13 +470,13 @@ test("telão alterna diretamente entre painel e fotos do feed com reações", as
   await expect(fotos.getByRole("list", { name: "Reações à foto" })).toContainText("Saúde! 1");
   await page.getByRole("button", { name: "Retomar apresentação" }).click();
   await page.clock.fastForward(25_000);
-  await expect(page.getByRole("region", { name: "Consumo acumulado" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Brindes ao longo da festa" })).toBeVisible();
   await telas.getByRole("button", { name: "Fotos do feed", exact: true }).click();
   await page.clock.fastForward(1_000);
   await expect(fotos).toBeVisible();
   await telas.getByRole("button", { name: "Painel", exact: true }).click();
   await page.clock.fastForward(1_000);
-  await expect(page.getByRole("region", { name: "Consumo acumulado" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Brindes ao longo da festa" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Modo telão" })).toBeVisible();
 });
@@ -593,10 +592,10 @@ test("feed mantém recados, comentários e reações e a Evolução apresenta as
   expect((await publicacao).status()).toBe(201);
   await expect(page.getByText("Boa festa, pessoal!")).toBeVisible();
   const copo = page.locator('[data-slot="card"]').filter({
-    has: page.getByRole("button", { name: /Ampliar selfie de Bia do Feed/ }),
+    has: page.getByRole("button", { name: /Ampliar foto de Bia do Feed/ }),
   });
   await copo.getByRole("button", { name: "Comentar", exact: true }).click();
-  await copo.getByRole("textbox", { name: "Comentar no copo de Bia do Feed" }).fill("Saúde, Bia!");
+  await copo.getByRole("textbox", { name: "Comentar no brinde de Bia do Feed" }).fill("Saúde, Bia!");
   const comentar = page.waitForResponse((resposta) => resposta.url().endsWith("/api/feed/mensagens") && resposta.request().method() === "POST");
   await copo.getByRole("button", { name: "Enviar", exact: true }).click();
   const respostaComentario = await comentar;
@@ -651,8 +650,8 @@ test("feed mantém recados, comentários e reações e a Evolução apresenta as
   await expect(page).toHaveURL(/\/linha-do-tempo#participante-/);
   await expect(page.getByRole("tab", { name: "Pessoas" })).toHaveAttribute("aria-selected", "true");
   const evolucao = page.getByRole("region", { name: "Bia do Feed" });
-  await evolucao.getByRole("button", { name: "Ampliar selfie: Bia do Feed · Copo 1" }).click();
-  const modal = page.getByRole("dialog", { name: "Bia do Feed · Copo 1" });
+  await evolucao.getByRole("button", { name: "Ampliar selfie: Bia do Feed · Drink" }).click();
+  const modal = page.getByRole("dialog", { name: "Bia do Feed · Drink" });
   await expect.poll(() => modal.getByRole("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   await modal.getByRole("button", { name: "Fechar selfie" }).click();
   await evolucao.getByRole("button", { name: "Apresentar Bia do Feed" }).click();
@@ -664,7 +663,7 @@ test("feed mantém recados, comentários e reações e a Evolução apresenta as
   await expect(page.getByRole("heading", { name: "Linha do tempo" })).toBeVisible();
 });
 
-test("drink entra no ranking e foto, água e drink não consomem o estoque de chopp", async ({ page, baseURL }) => {
+test("água e drink valem 1 brinde cada e só foto não pontua", async ({ page, baseURL }) => {
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto(convite);
   const cadastro = await page.request.post("/api/participantes", { data: { nome: "Pessoa dos momentos", area: "Tecnologia" } });
@@ -672,8 +671,6 @@ test("drink entra no ranking e foto, água e drink não consomem o estoque de ch
   const { token } = await cadastro.json();
   await page.context().addCookies([{ name: "chopp_bi_token", value: token, url: baseURL! }]);
   const headers = { "x-token": token };
-  const painelAntes = await (await page.request.get("/api/dashboard")).json();
-  const ultimoCopo = await (await page.request.get("/api/eu", { headers })).json();
 
   await page.goto("/feed");
   const anexo = page.waitForEvent("filechooser");
@@ -686,49 +683,45 @@ test("drink entra no ranking e foto, água e drink não consomem o estoque de ch
   await expect.poll(() => modal.getByRole("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
   const fotoPublicada = (await modal.getByRole("img").getAttribute("src"))!;
 
-  await page.goto("/copo");
-  await page.getByText("Copo de água", { exact: true }).click();
-  await expect(page.getByText("Quanto chopp tem no copo?")).toHaveCount(0);
-  await page.getByRole("button", { name: "Adicionar legenda" }).click();
-  const legenda = page.getByRole("dialog", { name: "Legenda do registro" });
-  await legenda.getByRole("textbox").fill("Pausa para hidratar");
-  await legenda.getByRole("button", { name: "Concluir" }).click();
   // O feed limita a frequência de publicações do mesmo participante.
   const intervalo = () => new Promise<void>((resolve) => setTimeout(resolve, 3000));
+  await page.goto("/copo");
+  await page.getByText("Água", { exact: true }).click();
+  await page.getByRole("button", { name: "Registrar sem foto" }).click();
+  await page.getByLabel("Legenda (opcional)").fill("Pausa para hidratar");
   await intervalo();
-  await page.getByRole("button", { name: "Publicar sem foto" }).click();
-  await expect(page.getByText("Publicado no feed")).toBeVisible();
+  await page.getByRole("button", { name: "Brindar", exact: true }).click();
+  await expect(page.getByText("Você tem 1 brinde e está em 1º.")).toBeVisible();
 
-  await page.getByText("Drink", { exact: true }).click();
+  await page.goto("/copo");
+  await expect(page.getByRole("button", { name: "Tirar selfie" })).toBeEnabled();
   await page.locator('input[type="file"]:not([capture])').setInputFiles(selfie);
-  await expect(page.getByText("Prévia da selfie")).toBeVisible();
-  await expect(page.getByText("Quanto chopp tem no copo?")).toHaveCount(0);
-  await intervalo();
-  await page.getByRole("button", { name: "Publicar no feed" }).click();
-  await expect(page.getByText("Publicado no feed")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Prévia da sua foto" })).toBeVisible();
+  await page.getByRole("button", { name: "Brindar", exact: true }).click();
+  await expect(page.getByText("Você tem 2 brindes e está em 1º.")).toBeVisible();
 
-  await page.getByText("Só foto", { exact: true }).click();
-  await expect(page.getByRole("button", { name: "Publicar sem foto" })).toHaveCount(0);
-  await page.locator('input[type="file"]:not([capture])').setInputFiles(selfie);
+  await page.goto("/copo");
+  const soFoto = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Só postar uma foto" }).click();
+  await (await soFoto).setFiles(selfie);
+  await expect(page.getByText(/Só foto não vale brinde/)).toBeVisible();
   await intervalo();
-  await page.getByRole("button", { name: "Publicar no feed" }).click();
-  await expect(page.getByText("Publicado no feed")).toBeVisible();
+  await page.getByRole("button", { name: "Publicar foto" }).click();
+  await expect(page.getByText("Foto no álbum!")).toBeVisible();
+  await expect(page.getByText("Você tem 2 brindes e está em 1º.")).toBeVisible();
 
   const feed = await (await page.request.get("/api/feed", { headers })).json();
-  expect(feed.itens.map((item: { tipoPublicacao: string }) => item.tipoPublicacao)).toEqual(["foto", "drink", "agua", "foto"]);
+  expect(feed.itens.map((item: { tipo: string; tipoPublicacao?: string }) => item.tipoPublicacao ?? item.tipo)).toEqual(["foto", "copo", "agua", "foto"]);
   expect(feed.totalFotos).toBe(3);
   expect(feed.itens.find((item: { tipoPublicacao: string }) => item.tipoPublicacao === "agua"))
     .toMatchObject({ texto: "Pausa para hidratar", foto: null });
   const perfil = await (await page.request.get("/api/eu", { headers })).json();
-  expect(perfil).toMatchObject({ copos: 0, litros: 0, posicao: 1, ultimoCopo: ultimoCopo.ultimoCopo });
-  const painelDepois = await (await page.request.get("/api/dashboard")).json();
-  expect(painelDepois.ranking[0]).toMatchObject({ bebidas: 1, drinks: 1, copos: 0, litros: 0 });
-  expect(painelDepois.areas[0]).toMatchObject({ bebidas: 1, copos: 0, litros: 0, mediaBebidasPorPessoa: 1 });
-  expect(painelDepois.kpis).toMatchObject({
-    copos: painelAntes.kpis.copos,
-    litros: painelAntes.kpis.litros,
-    estoqueRestanteL: painelAntes.kpis.estoqueRestanteL,
-  });
+  expect(perfil).toMatchObject({ brindes: 2, posicao: 1, resumo: { drinks: 1, aguas: 1 }, ritmo: { drinks: 1, pausado: false } });
+  const painel = await (await page.request.get("/api/dashboard")).json();
+  expect(painel.ranking[0]).toMatchObject({ brindes: 2, drinks: 1, aguas: 1 });
+  expect(painel.areas[0]).toMatchObject({ brindes: 2, mediaBrindesPorPessoa: 2 });
+  expect(painel.kpis).toMatchObject({ brindes: 2, drinks: 1, aguas: 1 });
+  expect(JSON.stringify(painel)).not.toMatch(/estoque|litros|volume/i);
 
   const fotoAvulsa = feed.itens.find((item: { foto: string }) => item.foto === fotoPublicada);
   const apagada = await page.request.post("/api/admin", { headers: admin, data: { acao: "apagarMensagem", id: fotoAvulsa.id } });
@@ -745,21 +738,28 @@ test("rascunhos de foto sobrevivem à navegação e saem após publicar ou desca
   await page.addInitScript((valor) => localStorage.setItem("dashboard-alcoolico:token", valor), token);
 
   await page.goto("/copo");
-  await page.getByText("Drink", { exact: true }).click();
+  await expect(page.getByRole("button", { name: "Tirar selfie" })).toBeEnabled();
   await page.locator('input[type="file"]:not([capture])').setInputFiles(selfie);
   await expect(page.getByText("Rascunho salvo neste aparelho.")).toBeVisible();
-  await page.getByRole("button", { name: "Adicionar legenda" }).click();
-  const legenda = page.getByRole("dialog", { name: "Legenda do registro" });
-  await legenda.getByRole("textbox").fill("Receita da festa");
-  await legenda.getByRole("button", { name: "Concluir" }).click();
+  const legenda = page.getByLabel("Legenda (opcional)");
+  await legenda.fill("Receita da festa");
   await page.goto("/inicio");
   await page.goto("/copo");
-  await expect(page.getByRole("radio", { name: "Drink" })).toBeChecked();
-  await expect(page.getByRole("button", { name: "Editar legenda" })).toBeVisible();
-  await page.getByRole("button", { name: "Publicar no feed" }).click();
-  await expect(page.getByText("Publicado no feed")).toBeVisible();
+  await expect(legenda).toHaveValue("Receita da festa");
+  // Quem abre a água com uma foto guardada decide se aproveita a foto.
+  await page.goto("/copo?tipo=agua");
+  await expect(page.getByRole("radio", { name: "Água" })).toBeChecked();
+  await expect(page.getByRole("button", { name: "Usar a foto tirada" })).toBeVisible();
+  await page.goto("/copo");
+  await page.getByRole("button", { name: "Brindar", exact: true }).click();
+  await expect(page.getByText("Brinde feito!")).toBeVisible();
+  // Voltar para a festa e abrir Brindar de novo começa um registro novo, sem recarregar a página.
+  await page.getByRole("link", { name: "Voltar pra festa" }).click();
+  await page.getByRole("link", { name: "Brindar", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Tirar selfie" })).toBeVisible();
+  await expect(page.getByText("Brinde feito!")).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("button", { name: "Anexar imagem" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Tirar selfie" })).toBeEnabled();
   await expect(page.getByText("Rascunho salvo neste aparelho.")).toHaveCount(0);
 
   await page.goto("/feed");
@@ -776,7 +776,7 @@ test("rascunhos de foto sobrevivem à navegação e saem após publicar ou desca
 
   const feed = await (await page.request.get("/api/feed")).json();
   expect(feed.itens).toHaveLength(1);
-  expect(feed.itens[0]).toMatchObject({ tipoPublicacao: "drink", texto: "Receita da festa" });
+  expect(feed.itens[0]).toMatchObject({ tipo: "copo", legenda: "Receita da festa" });
 });
 
 test("minhas fotos permite corrigir o tipo mantendo foto, horário, comentários e reações", async ({ page }) => {
@@ -814,13 +814,13 @@ test("minhas fotos permite corrigir o tipo mantendo foto, horário, comentários
   await expect(galeria.getByRole("button", { name: /Abrir foto/ })).toHaveCount(1);
   await galeria.getByRole("button", { name: "Abrir foto 1, Só foto" }).click();
   const editor = page.getByRole("dialog");
-  for (const [tipo, copos, drinks, aguas] of [["drink", 0, 1, 0], ["chopp", 1, 0, 0], ["agua", 0, 0, 1]] as const) {
+  for (const [tipo, drinks, aguas] of [["chopp", 1, 0], ["agua", 0, 1]] as const) {
     await editor.getByLabel("Tipo de registro").selectOption(tipo);
     const envio = page.waitForResponse((r) => r.url().endsWith("/api/eu") && r.request().method() === "PATCH");
     await editor.getByRole("button", { name: "Salvar tipo" }).click();
     const resultado = await envio;
     expect(resultado.ok()).toBeTruthy();
-    expect(await resultado.json()).toMatchObject({ copos, resumo: { drinks, aguas, fotos: 1 }, fotosPublicadas: [{ id, foto, criadoEm, tipo }] });
+    expect(await resultado.json()).toMatchObject({ brindes: 1, resumo: { drinks, aguas, fotos: 1 }, fotosPublicadas: [{ id, foto, criadoEm, tipo }] });
     await expect(editor.getByRole("status")).toHaveText("Tipo atualizado.");
     const feed = await (await page.request.get("/api/feed")).json();
     expect(feed.itens.find((item: { id: string }) => item.id === id)).toMatchObject({
@@ -950,7 +950,7 @@ test("admin exclui um perfil de teste e zera registros mantendo os demais acesso
   expect(fotoPerfil.ok()).toBeTruthy();
   const { participante } = await fotoPerfil.json();
   expect((await request.post("/api/feed/mensagens", { headers: real.headers, data: { texto: "Preparando a festa" } })).ok()).toBeTruthy();
-  expect((await request.post("/api/admin", { headers: admin, data: { acao: "liberarReserva" } })).ok()).toBeTruthy();
+  expect((await request.post("/api/admin", { headers: admin, data: { acao: "liberarReserva" } })).ok()).toBeFalsy();
   expect((await request.post("/api/admin", { headers: admin, data: { acao: "zerarRegistros" } })).status()).toBe(400);
 
   await page.setViewportSize({ width: 320, height: 680 });
@@ -973,9 +973,8 @@ test("admin exclui um perfil de teste e zera registros mantendo os demais acesso
   await zerar.click();
   await expect(page.getByText("Registros zerados. Os perfis continuam ativos.")).toBeVisible();
   await expect(page.getByText("Perfis cadastrados (1)", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Liberar 30 L" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-  expect((await (await request.get("/api/eu", { headers: real.headers })).json()).copos).toBe(0);
+  expect((await (await request.get("/api/eu", { headers: real.headers })).json()).brindes).toBe(0);
   expect((await (await request.get("/api/feed", { headers: real.headers })).json()).itens).toHaveLength(0);
   expect((await request.get(real.foto)).status()).toBe(404);
   expect((await request.get(participante.fotoPerfil)).ok()).toBeTruthy();
@@ -1005,7 +1004,7 @@ test("encerrar a festa libera a retrospectiva, congela os registros e define o d
     enviadas.push({ id: copo.id, token, nome });
   }
   const ultima = enviadas[2];
-  expect((await req.post("/api/admin", { headers: admin, data: { acao: "corrigirCopo", id: ultima.id, fotoOculta: true } })).ok()).toBeTruthy();
+  expect((await req.post("/api/admin", { headers: admin, data: { acao: "ocultarFoto", id: ultima.id, ocultar: true } })).ok()).toBeTruthy();
   expect((await req.post("/api/admin", { data: { acao: "encerrarFesta", confirmacao: "ENCERRAR FESTA" } })).status()).toBe(401);
 
   await page.goto("/admin");
@@ -1020,8 +1019,8 @@ test("encerrar a festa libera a retrospectiva, congela os registros e define o d
   expect(previaDados.encerradaEm).toBeNull();
   expect(previaDados.fotos.map((foto: { id: string }) => foto.id)).toEqual(enviadas.slice(0, 2).map(({ id }) => id));
   await page.getByRole("button", { name: "Próximo slide" }).click();
-  await expect(page.getByRole("img", { name: "Selfie de Pessoa do começo" })).toBeVisible();
-  await expect(page.getByRole("img", { name: "Selfie de Foto moderada" })).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "Foto de Pessoa do começo" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Foto de Foto moderada" })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   expect((await req.get("/api/retrospectiva")).status()).toBe(409);
   await page.getByRole("link", { name: "Administração", exact: true }).click();
@@ -1042,13 +1041,13 @@ test("encerrar a festa libera a retrospectiva, congela os registros e define o d
   expect((await req.post("/api/participantes", { data: { nome: "Visitante depois da festa", area: "Vendas" } })).status()).toBe(423);
 
   const retrospectiva = await (await req.get("/api/retrospectiva")).json();
-  expect(retrospectiva.resumo.copos).toBe(3);
+  expect(retrospectiva.resumo.brindes).toBe(3);
   expect(retrospectiva.fotos.map((foto: { id: string }) => foto.id)).toEqual(enviadas.slice(0, 2).map(({ id }) => id));
   await page.getByRole("link", { name: "Abrir retrospectiva" }).click();
-  await expect(page.getByRole("heading", { name: "Da primeira rodada aos créditos" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Do primeiro brinde aos créditos" })).toBeVisible();
   await page.getByRole("button", { name: "Próximo slide" }).click();
-  await expect(page.getByRole("img", { name: "Selfie de Pessoa do começo" })).toBeVisible();
-  await expect(page.getByRole("img", { name: "Selfie de Foto moderada" })).toHaveCount(0);
+  await expect(page.getByRole("img", { name: "Foto de Pessoa do começo" })).toBeVisible();
+  await expect(page.getByRole("img", { name: "Foto de Foto moderada" })).toHaveCount(0);
   await page.getByRole("button", { name: "Próximo slide" }).click();
   await expect(page.getByRole("heading", { name: "O álbum da festa" })).toBeVisible();
   await page.keyboard.press("ArrowRight");
@@ -1089,121 +1088,38 @@ test("encerrar a festa libera a retrospectiva, congela os registros e define o d
   expect(abrirUrl).toBe("https://chopp.example/retrospectiva");
 });
 
-test("admin corrige volume e visibilidade da selfie e a previsão espera amostra suficiente", async ({ page, request }) => {
+test("admin oculta e mostra a foto de um drink sem mexer no placar", async ({ page, request }) => {
   await request.get(convite);
-  const painel = async () => (await request.get("/api/dashboard")).json();
-  const registrar = async (numero: number) => {
-    const { token } = await (await request.post("/api/participantes", {
-      data: { nome: `Pessoa ${numero}`, area: "Marketing" },
-    })).json();
-    const resposta = await request.post("/api/copos", {
-      headers: { "x-token": token },
-      multipart: { foto: { name: "selfie.jpg", mimeType: "image/jpeg", buffer: jpegMinimo } },
-    });
-    expect(resposta.ok(), await resposta.text()).toBeTruthy();
-    const { copo } = await resposta.json();
-    return { token, copo };
-  };
-
-  const primeiro = await registrar(1);
-  const foto = `/api/fotos/${primeiro.copo.foto}`;
-  for (const numero of [2, 3, 4]) await registrar(numero);
-  expect((await painel()).kpis).toMatchObject({ registrosNaJanela: 4, fimPrevisto: null });
+  const { token } = await (await request.post("/api/participantes", { data: { nome: "Pessoa 1", area: "Marketing" } })).json();
+  const { copo } = await (await request.post("/api/copos", {
+    headers: { "x-token": token }, multipart: { foto: { name: "selfie.jpg", mimeType: "image/jpeg", buffer: jpegMinimo } },
+  })).json();
+  const foto = `/api/fotos/${copo.foto}`;
+  expect((await request.post("/api/admin", { data: { acao: "ocultarFoto", id: copo.id, ocultar: true } })).status()).toBe(401);
+  expect((await request.post("/api/admin", { headers: admin, data: { acao: "ocultarFoto", id: copo.id } })).status()).toBe(400);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(convite);
-  await page.goto("/dashboard");
-  const estoqueMobile = page.getByRole("region", { name: "Estoque de chopp", exact: true });
-  // Sem amostra mínima, o card mostra só o estoque: nada de aviso de status nem previsão.
-  await expect(estoqueMobile.getByText("de 50 L")).toBeVisible();
-  await expect(estoqueMobile.getByText(/Nesse ritmo|Calculando|registros em/)).toHaveCount(0);
-  await registrar(5);
-  const comPrevisao = (await painel()).kpis;
-  expect(comPrevisao.registrosNaJanela).toBe(5);
-  expect(comPrevisao.fimPrevisto).toBeTruthy();
-
-  expect((await request.post("/api/admin", {
-    data: { acao: "corrigirCopo", id: primeiro.copo.id, volumeMl: 450 },
-  })).status()).toBe(401);
   await page.goto("/admin");
   await page.getByLabel("Senha de administração").fill("admin-e2e");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  const corrigir = page.getByRole("button", { name: "Corrigir copo de Pessoa 1 (Marketing)", exact: true });
-  await corrigir.click();
-  const dialogo = page.getByRole("dialog", { name: "Corrigir registro" });
-  await dialogo.getByLabel("Volume deste copo (ml)").fill("450");
-  await dialogo.getByRole("checkbox", { name: "Ocultar selfie no painel, feed e linha do tempo" }).click();
-  await dialogo.getByRole("button", { name: "Salvar correção" }).click();
-  await expect(page.getByText("Registro corrigido.")).toBeVisible();
-  await expect(page.getByText("Selfie oculta")).toBeVisible();
-  const depois = await painel();
-  expect(depois.kpis.copos).toBe(5);
-  expect(depois.kpis.litros).toBeCloseTo(1.65);
-  expect(depois.kpis.estoqueRestanteL).toBeCloseTo(48.35);
-  expect(Date.parse(depois.kpis.fimPrevisto)).toBeLessThan(Date.parse(comPrevisao.fimPrevisto));
-  expect(depois.ranking.find((p: { id: string }) => p.id === primeiro.copo.participanteId).selfie).toBeNull();
+  await page.getByRole("button", { name: "Ocultar foto de Pessoa 1 (Marketing)" }).click();
+  await expect(page.getByText(/^Foto de Pessoa 1 \(Marketing\) oculta/)).toBeVisible();
+  await expect(page.getByText("Foto oculta", { exact: true })).toBeVisible();
+  const painel = await (await request.get("/api/dashboard")).json();
+  expect(painel.kpis.brindes).toBe(1);
+  expect(painel.momentos).toHaveLength(0);
+  expect(painel.ranking[0].selfie).toBeNull();
   const feed = await (await request.get("/api/feed")).json();
-  expect(feed.itens.find((item: { id: string }) => item.id === primeiro.copo.id)).toMatchObject({ foto: null, avatar: null });
-  const evolucao = await (await request.get("/api/linha-do-tempo")).json();
-  expect(evolucao.some((p: { id: string }) => p.id === primeiro.copo.participanteId)).toBe(false);
-  const perfil = await (await request.get("/api/eu", { headers: { "x-token": primeiro.token } })).json();
-  expect(perfil).toMatchObject({ copos: 1, fotos: [] });
-  expect((await request.get(foto)).status()).toBe(404);
-  expect((await request.get(`${foto}?tamanho=avatar`)).status()).toBe(404);
-  expect((await request.get(`${foto}?tamanho=feed`)).status()).toBe(404);
+  expect(feed.itens[0]).toMatchObject({ id: copo.id, foto: null, avatar: null });
+  expect(await (await request.get("/api/linha-do-tempo")).json()).toHaveLength(0);
+  expect(await (await request.get("/api/eu", { headers: { "x-token": token } })).json()).toMatchObject({ brindes: 1, fotos: [] });
+  for (const tamanho of ["", "?tamanho=avatar", "?tamanho=feed"]) expect((await request.get(foto + tamanho)).status()).toBe(404);
   expect((await page.request.get(foto)).status()).toBe(200);
-
-  await corrigir.click();
-  await expect(dialogo.getByLabel("Volume deste copo (ml)")).toHaveValue("450");
-  await dialogo.getByRole("checkbox", { name: "Ocultar selfie no painel, feed e linha do tempo" }).click();
-  await dialogo.getByRole("button", { name: "Salvar correção" }).click();
-  await expect(page.getByText("Registro corrigido.")).toBeVisible();
+  await page.getByRole("button", { name: "Mostrar foto de Pessoa 1 (Marketing)" }).click();
+  await expect(page.getByText(/visível de novo/)).toBeVisible();
   expect((await request.get(foto)).status()).toBe(200);
 });
 
-test("previsão usa o horário da festa e compara o estoque com o encerramento", async ({ browser, baseURL }) => {
-  const page = await browser.newPage({ baseURL, timezoneId: "America/Los_Angeles", viewport: { width: 390, height: 844 } });
-  let esgotamento = "2027-12-11T21:00:00Z";
-  try {
-    await page.route("**/api/dashboard", async (route) => {
-      const resposta = await route.fetch();
-      const dados = await resposta.json();
-      await route.fulfill({
-        json: {
-          ...dados,
-          agora: "2027-12-11T18:00:00Z",
-          serie: [
-            { t: "2027-12-10T19:00:00Z", copos: 1, acumulado: 1, litros: 0.3 },
-            { t: "2027-12-11T17:00:00Z", copos: 1, acumulado: 2, litros: 0.6 },
-          ],
-          kpis: { ...dados.kpis, estoqueRestanteL: 20, registrosNaJanela: 5, fimPrevisto: esgotamento },
-        },
-      });
-    });
-    await page.goto(convite);
-    await page.goto("/dashboard");
-    const cabecalho = await page.locator("main > header").boundingBox();
-    // Área de toque de 44 px, espaçamento de 8 px e borda de 1 px.
-    expect(cabecalho?.height).toBeLessThanOrEqual(53);
-    const estoqueMobile = page.getByRole("region", { name: "Estoque de chopp", exact: true });
-    // Quando o estoque passa do encerramento, o forecast avisa que dura até o fim.
-    await expect(estoqueMobile.getByText("Nesse ritmo, o chopp dura até o fim da festa (18h)")).toBeVisible();
-
-    esgotamento = "2027-12-11T19:30:00Z";
-    await page.reload();
-    await expect(estoqueMobile.getByText(/Nesse ritmo, o chopp acaba às 16:30/)).toBeVisible();
-    await page.setViewportSize({ width: 1280, height: 860 });
-    const estoqueDesktop = page.getByRole("region", { name: "Estoque de chopp", exact: true });
-    await expect(estoqueDesktop.getByText("16:30", { exact: true })).toBeVisible();
-    const consumo = page.getByRole("region", { name: "Consumo acumulado" });
-    await consumo.scrollIntoViewIfNeeded();
-    await expect(consumo.getByText(/^10\/12 \d\d:\d\d$/).first()).toBeVisible();
-    await expect(consumo.getByText("11/12 14:00", { exact: true })).toBeVisible();
-  } finally {
-    await page.close();
-  }
-});
-
-test("a mesma selfie retorna o mesmo registro, bloqueia duplicatas e mantém o volume salvo", async ({ request, playwright, baseURL }) => {
+test("a mesma selfie retorna o mesmo registro, e bloqueia duplicatas", async ({ request, playwright, baseURL }) => {
   const visitante = await playwright.request.newContext({ baseURL });
   try {
     expect((await visitante.get("/api/dashboard")).status()).toBe(403);
@@ -1232,7 +1148,6 @@ test("a mesma selfie retorna o mesmo registro, bloqueia duplicatas e mantém o v
     const enviar = (id: string) => request.post("/api/copos", {
       headers: { "x-token": token, "x-envio-id": id },
       multipart: {
-        nivel: "meio",
         foto: { name: "selfie.jpg", mimeType: "image/jpeg", buffer: jpegMinimo },
       },
     });
@@ -1240,25 +1155,13 @@ test("a mesma selfie retorna o mesmo registro, bloqueia duplicatas e mantém o v
     const [primeiro, repetido] = await Promise.all([enviar(id), enviar(id)]);
     expect(primeiro.ok()).toBeTruthy();
     expect(repetido.ok()).toBeTruthy();
-    const { copo, total } = await primeiro.json();
-    expect(total).toBe(1);
-    expect(copo.volumeMl).toBe(300);
+    const { copo, placar } = await primeiro.json();
+    expect(placar).toMatchObject({ total: 1, posicao: 1, pontos: 1 });
     expect((await repetido.json()).copo.id).toBe(copo.id);
     expect((await enviar(randomBytes(16).toString("hex"))).status()).toBe(429);
     expect((await visitante.get(`/api/fotos/${copo.foto}`)).status()).toBe(403);
     expect((await request.get(`/api/fotos/${copo.foto}`)).headers()["cache-control"]).toBe("private, max-age=31536000, immutable");
-    expect((await request.get("/api/dashboard").then((resposta) => resposta.json())).kpis.litros).toBeCloseTo(0.3);
-
-    await request.post("/api/admin", { headers: admin, data: { acao: "ajustes", copoMl: 400, estoqueLitros: 50 } });
-    const estoqueAntes = await request.get("/api/dashboard").then((resposta) => resposta.json());
-    for (let i = 0; i < 2; i++) {
-      expect((await request.post("/api/admin", { headers: admin, data: { acao: "liberarReserva" } })).ok()).toBeTruthy();
-    }
-    const estoqueDepois = await request.get("/api/dashboard").then((resposta) => resposta.json());
-    expect(estoqueAntes.kpis.estoqueLitros).toBe(50);
-    expect(estoqueDepois.kpis.estoqueLitros).toBe(80);
-    expect(estoqueDepois.kpis.estoqueRestanteL).toBeCloseTo(79.7);
-    expect((await request.get("/api/eu", { headers: { "x-token": token } }).then((resposta) => resposta.json())).litros).toBeCloseTo(0.3);
+    expect((await request.get("/api/dashboard").then((resposta) => resposta.json())).kpis.brindes).toBe(1);
   } finally {
     await visitante.dispose();
   }
@@ -1281,21 +1184,19 @@ test("navegação e ações de captura no celular", async ({ browser, baseURL },
     const { token } = await cadastro.json();
     expect(token).toBeTruthy();
     await page.addInitScript((chave) => localStorage.setItem("dashboard-alcoolico:token", chave), token);
-    await page.goto("/copo");
+    await page.goto("/inicio");
     const rodape = page.getByRole("navigation", { name: "Navegação do aplicativo" });
-    for (const aba of ["Início", "Painel", "Feed", "Registrar copo", "Linha do tempo"]) {
+    for (const aba of ["Início", "Painel", "Brindar", "Feed", "Linha do tempo"]) {
       await expect(rodape.getByRole("link", { name: aba, exact: true })).toBeVisible();
     }
-    await expect(rodape.getByRole("link", { name: "Registrar copo", exact: true })).toHaveAttribute("aria-current", "page");
+    await rodape.getByRole("link", { name: "Brindar", exact: true }).click();
+    await expect(page).toHaveURL(/\/copo$/);
 
     await page.setViewportSize({ width: 320, height: 568 });
-    const captura = page.getByRole("region", { name: "Adicione a selfie do copo" });
-    const tirarFoto = captura.getByRole("button", { name: "Tirar selfie", exact: true });
-    const anexarImagem = captura.getByRole("button", { name: "Anexar imagem", exact: true });
+    const tirarFoto = page.getByRole("button", { name: "Tirar selfie", exact: true });
+    const daGaleria = page.getByRole("button", { name: "Da galeria", exact: true });
     await expect(tirarFoto).toBeInViewport({ ratio: 1 });
-    await expect(anexarImagem).toBeInViewport({ ratio: 1 });
-    const areaAnexar = (await anexarImagem.boundingBox())!;
-    expect(areaAnexar.y + areaAnexar.height).toBeLessThan((await rodape.boundingBox())!.y);
+    await expect(page.getByRole("region", { name: "Seu ritmo" })).toContainText("Depois do 3º, o próximo é água.");
 
     const camera = page.waitForEvent("filechooser");
     await tirarFoto.click();
@@ -1303,53 +1204,28 @@ test("navegação e ações de captura no celular", async ({ browser, baseURL },
     expect(await entradaCamera.element().getAttribute("capture")).toBe("user");
     await entradaCamera.setFiles([]);
     const galeria = page.waitForEvent("filechooser");
-    await anexarImagem.click();
+    await daGaleria.click();
     const entradaGaleria = await galeria;
     expect(await entradaGaleria.element().getAttribute("capture")).toBeNull();
     await entradaGaleria.setFiles(selfie);
-    const previa = page.getByRole("region", { name: "Prévia da selfie" });
-    await expect(previa.getByRole("button", { name: "Tirar outra selfie", exact: true })).toBeVisible();
-    await expect(previa.getByRole("button", { name: "Anexar outra imagem", exact: true })).toBeVisible();
-    const registrar = previa.getByRole("button", { name: "Registrar copo", exact: true });
-    await expect(previa.getByRole("textbox", { name: "Legenda para o feed (opcional)" })).toHaveCount(0);
-    await previa.getByRole("button", { name: "Ampliar prévia da selfie", exact: true }).click();
-    const fotoAmpliada = page.getByRole("dialog", { name: "Prévia da selfie" });
-    await expect(fotoAmpliada.getByRole("img", { name: "Prévia ampliada da sua selfie" })).toBeVisible();
-    await fotoAmpliada.getByRole("button", { name: "Fechar prévia" }).click();
-
+    await expect(page.getByRole("button", { name: "Tirar outra" })).toBeVisible();
+    const registrar = page.getByRole("button", { name: "Brindar", exact: true });
     for (const [width, height] of [[320, 568], [360, 640], [430, 932], [667, 375]]) {
       await page.setViewportSize({ width, height });
-      await expect.poll(() => rodape.evaluate((elemento) => {
-        const area = elemento.getBoundingClientRect();
-        return area.top >= 0 && Math.abs(area.bottom - window.innerHeight) <= 2 &&
-          document.documentElement.scrollWidth <= window.innerWidth;
-      })).toBe(true);
-      if (height < width) {
-        await registrar.evaluate((elemento) => elemento.scrollIntoView({ block: "center" }));
-      } else {
-        await page.evaluate(() => window.scrollTo(0, 0));
-        await expect(registrar).toBeInViewport({ ratio: 1 });
-        expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(height + 1);
-      }
-      const botao = (await registrar.boundingBox())!;
-      expect(botao.y + botao.height).toBeLessThan((await rodape.boundingBox())!.y);
+      await registrar.scrollIntoViewIfNeeded();
+      await expect(registrar).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     }
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await previa.getByRole("button", { name: "Adicionar legenda" }).click();
-    const dialogoLegenda = page.getByRole("dialog", { name: "Legenda do registro" });
-    await dialogoLegenda.getByRole("textbox", { name: "Legenda para o feed (opcional)" }).fill("Selfie mobile");
-    await dialogoLegenda.getByRole("button", { name: "Concluir" }).click();
-    await expect(previa.getByRole("button", { name: "Editar legenda" })).toBeVisible();
+    await page.getByLabel("Legenda (opcional)").fill("Selfie mobile");
     await registrar.click();
-    await expect(page.getByText("Copo registrado · ≈ 300 ml")).toBeVisible();
-    await expect(captura.getByText(/Próximo registro em/)).toBeVisible();
-    await rodape.getByRole("link", { name: "Feed", exact: true }).click();
+    await expect(page.getByText("Brinde feito!")).toBeVisible();
+    await page.getByRole("link", { name: "Ver no feed" }).click();
     await page.getByRole("textbox", { name: "Mande um recado para a festa" }).fill("Recado mobile");
     await page.getByRole("button", { name: "Enviar", exact: true }).click();
     await expect(page.getByText("Recado mobile", { exact: true })).toBeVisible();
     await expect(page.getByText("Selfie mobile", { exact: true })).toBeVisible();
-    await expect(page.getByRole("group", { name: "Filtrar feed" })).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await page.goto("/perfil");
     await expect(procurarCreditos()).toBeVisible();
@@ -1369,9 +1245,10 @@ test("edição do perfil preserva o histórico e atualiza equipe e avatar", asyn
   expect(token).toBeTruthy();
   await page.addInitScript((chave) => localStorage.setItem("dashboard-alcoolico:token", chave), token);
   await page.goto("/copo");
+  await expect(page.getByRole("button", { name: "Tirar selfie" })).toBeEnabled();
   await page.locator('input[capture="user"]').setInputFiles(selfie);
-  await page.getByRole("button", { name: "Registrar copo", exact: true }).click();
-  await expect(page.getByText("Copo registrado · ≈ 300 ml")).toBeVisible();
+  await page.getByRole("button", { name: "Brindar", exact: true }).click();
+  await expect(page.getByText("Brinde feito!")).toBeVisible();
   await page.goto("/perfil");
   const headers = { "x-token": token };
   const consultarPerfil = async () => (await page.request.get("/api/eu", { headers })).json();
@@ -1405,20 +1282,20 @@ test("edição do perfil preserva o histórico e atualiza equipe e avatar", asyn
   const depois = await consultarPerfil();
   const fotoPerfil = depois.participante.fotoPerfil;
   expect(depois.participante.id).toBe(participante.id);
-  expect(depois.copos).toBe(antes.copos);
+  expect(depois.brindes).toBe(antes.brindes);
   expect(depois.fotos).toEqual(antes.fotos);
   expect(fotoPerfil).toMatch(/^\/api\/fotos\//);
   expect(fotoPerfil).not.toBe(antes.fotos[0]);
   expect((await page.request.get(fotoPerfil)).ok()).toBeTruthy();
 
   const painel = await (await page.request.get("/api/dashboard")).json();
-  expect(painel.areas.find((a: { area: string }) => a.area === "Financeiro")?.copos).toBe(1);
+  expect(painel.areas.find((a: { area: string }) => a.area === "Financeiro")?.brindes).toBe(1);
   expect(painel.ranking.find((p: { id: string }) => p.id === participante.id)?.foto).toBe(fotoPerfil);
   const feed = await (await page.request.get("/api/feed", { headers })).json();
   expect(feed.itens[0]).toMatchObject({ nome: "Ana Rosa", area: "Financeiro", foto: antes.fotos[0], avatar: fotoPerfil });
 
   await page.goto("/dashboard");
-  const retratoNoPodio = page.getByRole("region", { name: "Pódio da festa" }).locator('img[src$="?tamanho=avatar"]');
+  const retratoNoPodio = page.getByRole("region", { name: "Ranking de brindes" }).locator('img[src$="?tamanho=avatar"]');
   await expect(retratoNoPodio).toHaveAttribute("src", `${fotoPerfil}?tamanho=avatar`);
   await page.goto("/perfil");
 
@@ -1450,7 +1327,7 @@ test("edição do perfil preserva o histórico e atualiza equipe e avatar", asyn
   expect((await consultarPerfil()).participante).toMatchObject({ fotoPerfil: selfieSalva, fotoPerfilCopoId: copoId });
 
   const moderar = (fotoOculta: boolean) => page.request.post("/api/admin", {
-    headers: admin, data: { acao: "corrigirCopo", id: copoId, fotoOculta },
+    headers: admin, data: { acao: "ocultarFoto", id: copoId, ocultar: fotoOculta },
   });
   expect((await moderar(true)).ok()).toBeTruthy();
   const oculto = await consultarPerfil();
@@ -1507,7 +1384,7 @@ test("painel sugere instalação no celular e respeita quem dispensa a sugestão
           });
           window.dispatchEvent(pedido);
         });
-        await banner.getByRole("button", { name: "Instalar CHOPP BI" }).click();
+        await banner.getByRole("button", { name: "Instalar Brindaí" }).click();
         await expect(page.locator("html")).toHaveAttribute("data-instalacao", "pedida");
         await expect(banner.getByText("Avisos da festa", { exact: true })).toBeVisible();
       }
@@ -1516,7 +1393,7 @@ test("painel sugere instalação no celular e respeita quem dispensa a sugestão
       await page.reload();
       await expect(banner).toHaveCount(0);
       await page.goto("/perfil");
-      await expect(page.getByRole("region", { name: "Instalação do CHOPP BI" })).toBeVisible();
+      await expect(page.getByRole("region", { name: "Instalação do Brindaí" })).toBeVisible();
     } finally {
       await contexto.close();
     }
@@ -1579,7 +1456,7 @@ test("participante pode ativar e desativar avisos neste navegador", async ({ pag
 
 test("dinâmicas: narração no feed, medalhas, perguntas temáticas e resumo da confra", async ({ page, request, baseURL }) => {
   await request.get(convite);
-  expect((await request.post("/api/admin", { headers: admin, data: { acao: "ajustes", copoMl: 300, estoqueLitros: 1.2 } })).ok()).toBeTruthy();
+  expect((await request.post("/api/admin", { headers: admin, data: { acao: "ajustes", metaBrindes: 7 } })).ok()).toBeTruthy();
   const foto = { name: "selfie.jpg", mimeType: "image/jpeg", buffer: jpegMinimo };
   const cadastrar = async (nome: string, area: string) =>
     (await (await request.post("/api/participantes", { data: { nome, area } })).json()).token as string;
@@ -1597,37 +1474,35 @@ test("dinâmicas: narração no feed, medalhas, perguntas temáticas e resumo da
   const copoBia = await registrar(time[0]);
   await registrar(time[1]);
   await registrar(time[2]);
-  // Pódio cheio (Ana, Bia, Caio); o drink de Duda muda a liderança.
-  expect((await request.post("/api/feed/mensagens", { headers: { "x-token": ana }, multipart: { tipo: "agua", texto: "Água!" } })).ok()).toBeTruthy();
+  // Pódio cheio (Ana, Bia, Caio); o segundo drink de Duda muda a liderança.
   expect((await request.post("/api/feed/mensagens", { headers: { "x-token": time[0] }, data: { texto: "Bora, Dados!" } })).ok()).toBeTruthy();
   for (const quem of [time[2], time[1]]) {
     expect((await request.post("/api/feed/mensagens", { headers: { "x-token": quem }, multipart: { tipo: "drink", texto: "Caipirinha" } })).ok()).toBeTruthy();
   }
+  // O 7º brinde da festa, com água, bate a meta.
+  expect((await request.post("/api/feed/mensagens", { headers: { "x-token": ana }, multipart: { tipo: "agua", texto: "Água!" } })).ok()).toBeTruthy();
   expect((await request.post("/api/feed/reacoes", {
     headers: { "x-token": ana }, data: { alvoTipo: "copo", alvoId: copoBia.id, emoji: "saude" },
   })).ok()).toBeTruthy();
 
   const feed = await (await request.get("/api/feed")).json();
   const textos = feed.eventos.map((e: { texto: string }) => e.texto);
-  expect(textos).toContain("Ana Pioneira abriu a torneira: primeiro copo da festa!");
+  expect(textos).toContain("Ana Pioneira abriu a festa com o primeiro brinde!");
   expect(textos).toContain("Virada no ranking: Marketing passou Vendas!");
   expect(textos).toContain("Duda Dados passou Ana Pioneira e assumiu a liderança!");
   expect(feed.eventos.find((e: { texto: string }) => e.texto.startsWith("Duda Dados")).tipo).toBe("podio");
-  expect(textos).toEqual(expect.arrayContaining(["Metade do barril já foi!", "O barril secou! Obrigado por participarem do CHOPP BI."]));
+  expect(textos).toContain("7 brindes! Todo mundo pra foto da galera!");
 
   const painel = await (await request.get("/api/dashboard")).json();
   const idDe = (nome: string) => painel.ranking.find((p: { nome: string }) => p.nome === nome).id;
-  expect(painel.social.medalhas[idDe("Ana Pioneira")]).toEqual(["pioneiro", "hidratado"]);
+  expect(painel.social.medalhas[idDe("Ana Pioneira")]).toEqual(["pioneiro", "hidratado", "saideira"]);
   expect(painel.social.medalhas[idDe("Bia Dados")]).toEqual(["influencer", "timeCompleto"]);
-  expect(painel.social.medalhas[idDe("Duda Dados")]).toEqual(["timeCompleto", "saideira"]);
+  expect(painel.social.medalhas[idDe("Duda Dados")]).toEqual(["timeCompleto"]);
   expect(painel.social).toMatchObject({
     fotoMaisCurtida: { nome: "Bia Dados", total: 1 },
     maisHidratado: { nome: "Ana Pioneira", total: 1 },
     maisAtivoFeed: { nome: "Bia Dados", total: 1 },
   });
-  // Empate em drinks: ordem alfabética.
-  expect(painel.social.rankingDrinks.map(({ nome, total }: { nome: string; total: number }) => [nome, total]))
-    .toEqual([["Caio Dados", 1], ["Duda Dados", 1]]);
 
   await page.context().addCookies([{ name: "chopp_bi_token", value: time[0], url: baseURL! }]);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -1637,11 +1512,14 @@ test("dinâmicas: narração no feed, medalhas, perguntas temáticas e resumo da
   await page.goto("/dashboard");
   const perguntas = page.getByRole("region", { name: "Perguntas temáticas" });
   await expect(perguntas.getByText("Quem está mais hidratado?")).toBeVisible();
-  await expect(perguntas.getByText("1 copo de água", { exact: true })).toBeVisible();
-  await expect(perguntas.getByText("Quem mais tomou drinks?")).toBeVisible();
-  await expect(perguntas.getByText("1 drink", { exact: true })).toBeVisible();
+  await expect(perguntas.getByText("1 água", { exact: true })).toBeVisible();
   await page.goto("/inicio");
-  await expect(page.getByRole("status", { name: "Previsão do barril" })).toHaveText(/O barril secou!/);
+  const meta = page.getByRole("dialog");
+  await expect(meta).toContainText("Todo mundo pra foto!");
+  await meta.getByRole("button", { name: "Fechar" }).click();
+  await page.reload();
+  await expect(page.getByText("meta batida! tire a foto")).toBeVisible();
+  await expect(meta).toHaveCount(0);
 
   await page.goto("/perfil");
   const resumo = page.getByRole("region", { name: "Resumo da festa" });
@@ -1669,11 +1547,13 @@ test("missão relâmpago aparece no app e a TV abre o modo telão", async ({ pag
     headers: admin, data: { acao: "missao", texto: "Selfie com alguém de outro time!", minutos: 15 },
   })).ok()).toBeTruthy();
   await page.reload();
+  // No Início a missão é o cartão da vez; nas outras telas, a faixa do topo.
+  await expect(page.getByRole("link", { name: /Selfie com alguém de outro time!.*vale 2, acaba em 1[45] min/ })).toBeVisible();
   const banner = page.getByRole("complementary", { name: "Missão relâmpago" });
+  await expect(banner).toHaveCount(0);
+  await page.goto("/feed");
   await expect(banner).toContainText("Selfie com alguém de outro time!");
   await expect(banner).toContainText(/termina em 1[45] min/);
-  await page.goto("/feed");
-  await expect(banner).toBeVisible();
   await banner.getByRole("button", { name: "Dispensar missão" }).click();
   await expect(banner).toHaveCount(0);
   await page.goto("/dashboard");
@@ -1698,12 +1578,12 @@ test("missão relâmpago aparece no app e a TV abre o modo telão", async ({ pag
   await page.getByLabel("Senha de administração").fill("admin-e2e");
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
   const cartao = page.getByRole("region", { name: "Missão relâmpago" });
-  await cartao.getByRole("button", { name: "Rodada da água: registre um copo de água!" }).click();
+  await cartao.getByRole("button", { name: "Rodada da água: brinde com água!" }).click();
   await cartao.getByLabel("Duração").selectOption("5");
   await cartao.getByRole("button", { name: "Lançar missão" }).click();
   await expect(page.getByText("Missão lançada por 5 min.")).toBeVisible();
   await expect(cartao.getByText(/No ar até/)).toBeVisible();
-  expect((await (await request.get("/api/missao")).json()).missao).toMatchObject({ texto: "Rodada da água: registre um copo de água!" });
+  expect((await (await request.get("/api/missao")).json()).missao).toMatchObject({ texto: "Rodada da água: brinde com água!" });
   await cartao.getByRole("button", { name: "Encerrar missão" }).click();
   await expect(page.getByText("Missão encerrada.")).toBeVisible();
 });
@@ -1782,10 +1662,10 @@ test("participante exclui a própria selfie, recado e comentário, sem mexer no 
   await expect(page.getByText("Recado do Hugo")).toBeVisible();
 
   await page.getByRole("button", { name: "Excluir minha foto" }).click();
-  await expect(page.getByRole("alertdialog")).toContainText("O copo continua contando");
+  await expect(page.getByRole("alertdialog")).toContainText("O brinde continua contando");
   await page.getByRole("alertdialog").getByRole("button", { name: "Excluir" }).click();
-  await expect(page.getByRole("button", { name: /Ampliar selfie de Gabi Exclui/ })).toHaveCount(0);
-  await expect(page.getByText("Registrou o 1º copo")).toBeVisible();
+  await expect(page.getByRole("button", { name: /Ampliar foto de Gabi Exclui/ })).toHaveCount(0);
+  await expect(page.getByText("Fez um brinde.")).toBeVisible();
 
   expect((await request.get(`/api/fotos/${copo.foto}`)).status()).toBe(404);
   // Um arquivo que ficou para trás (ou em cache de outra instância) sem registro no banco não é servido.
@@ -1795,7 +1675,7 @@ test("participante exclui a própria selfie, recado e comentário, sem mexer no 
   expect(orfa.status()).toBe(404);
   expect(orfa.headers()["cache-control"]).toBe("no-store");
   const perfil = await (await request.get("/api/eu", { headers: { "x-token": eu } })).json();
-  expect(perfil).toMatchObject({ copos: 1, fotos: [] });
+  expect(perfil).toMatchObject({ brindes: 1, fotos: [] });
 });
 
 test("admin cria times que aparecem no cadastro e só remove time vazio", async ({ page, request }) => {
@@ -1841,14 +1721,13 @@ test("feminino × masculino: palpite pelo nome, correção no admin e filtro do 
     const cadastro = await request.post("/api/participantes", { data: { nome, area: "Vendas" } });
     expect(cadastro.ok()).toBeTruthy();
     const { token } = await cadastro.json();
-    expect((await request.post("/api/copos", { headers: { "x-token": token }, multipart: { foto, nivel: "super" } })).ok()).toBeTruthy();
+    expect((await request.post("/api/copos", { headers: { "x-token": token }, multipart: { foto } })).ok()).toBeTruthy();
   }
   const genero = async (nome: string) => {
     const painel = await (await request.get("/api/dashboard")).json();
     return painel.ranking.find((p: { nome: string }) => p.nome === nome);
   };
-  // Todo copo vale 300 ml, mesmo se um app antigo mandar "super".
-  expect((await genero("Lara Gênero")).litros).toBeCloseTo(0.3);
+  expect((await genero("Lara Gênero")).brindes).toBe(1);
   expect((await genero("Lara Gênero")).genero).toBe("F");
   expect((await genero("Otto Gênero")).genero).toBe("M");
   const dani = await genero("Dani Gênero");
@@ -1866,9 +1745,9 @@ test("feminino × masculino: palpite pelo nome, correção no admin e filtro do 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(convite);
   await page.goto("/dashboard");
-  const podio = page.getByRole("region", { name: "Pódio da festa" });
+  const podio = page.getByRole("region", { name: "Ranking de brindes" });
   await podio.getByRole("button", { name: "Feminino" }).click();
-  const podioFeminino = page.getByRole("region", { name: "Pódio feminino" });
+  const podioFeminino = page.getByRole("region", { name: "Ranking feminino" });
   await expect(podioFeminino.getByRole("button", { name: "Feminino" })).toHaveAttribute("aria-pressed", "true");
   const expandir = podioFeminino.getByRole("button", { name: "Ver ranking completo" });
   if (await expandir.count()) await expandir.click();
@@ -1877,6 +1756,6 @@ test("feminino × masculino: palpite pelo nome, correção no admin e filtro do 
   await expect(podioFeminino.getByText("Dani Gênero")).toHaveCount(0);
   const comparacao = page.getByRole("region", { name: "Feminino × Masculino" });
   await comparacao.scrollIntoViewIfNeeded();
-  await expect(comparacao.getByText("copos por pessoa")).toHaveCount(2);
+  await expect(comparacao.getByText("brindes por pessoa")).toHaveCount(2);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

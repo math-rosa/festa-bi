@@ -61,7 +61,7 @@ export async function avisarRetrospectiva(encerradaEm: string): Promise<EnvioRet
   const inscricoes = await db.listarInscricoesPush();
   const aviso: Aviso = {
     titulo: `A retrospectiva do ${TEMA.nomeApp} chegou`,
-    mensagem: "Veja as selfies da festa, do primeiro copo aos créditos.",
+    mensagem: "Veja as fotos da festa, do primeiro brinde aos créditos.",
     destino: "/retrospectiva",
     tag: `retrospectiva-${Date.parse(encerradaEm)}`,
   };
@@ -72,6 +72,17 @@ export async function avisarRetrospectiva(encerradaEm: string): Promise<EnvioRet
     enviados += resultados.filter((r) => r.status === "fulfilled" && r.value).length;
   }
   return { configurado: true, inscritos: inscricoes.length, enviados };
+}
+
+/** Avisa só quem foi marcado num brinde em grupo: a confirmação é feita no Início. */
+export function avisarMarcados(marcados: string[], autor: string) {
+  const vapid = configuracaoPush();
+  if (!vapid || marcados.length === 0) return;
+  after(async () => {
+    const inscricoes = (await db.listarInscricoesPush()).filter((i) => marcados.includes(i.participanteId));
+    const aviso: Aviso = { titulo: `${autor} brindou com você!`, mensagem: "Confirme no app e ganhe 1 brinde.", destino: "/inicio", tag: "brinde-em-grupo" };
+    await Promise.allSettled(inscricoes.map((inscricao) => entregar(inscricao, aviso, vapid)));
+  });
 }
 
 /** Avisa todos os aparelhos inscritos quando a organização lança uma missão relâmpago. */
@@ -88,9 +99,9 @@ export function avisarMissao(texto: string, inicio: string) {
 }
 
 /**
- * O único aviso automático: mudança no pódio (top 3 do ranking individual), para
+ * Aviso automático para todos: mudança no pódio (top 3 do ranking individual), para
  * todos os inscritos. A mesma mudança aparece como narração no feed.
- * Chamado depois de mudanças em chopps, drinks ou perfis que podem alterar o placar.
+ * Chamado depois de mudanças em brindes ou perfis que podem alterar o placar.
  */
 export function avisarMudancaPodio() {
   const vapid = configuracaoPush();

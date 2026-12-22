@@ -1,7 +1,6 @@
 "use client";
 
-import { TEMA } from "@/lib/tema";
-import { Droplets, Heart, Martini, MessagesSquare } from "lucide-react";
+import { Droplets, Heart, MessagesSquare } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { IconeCopos, IconeTime, IconeTimePorPessoa, IconeUltimaHora } from "@/components/IconesChopp";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
@@ -12,7 +11,7 @@ import { ordenarTimes } from "./consumo-times";
 type Resposta = { destaque: string; detalhe: string } | null;
 export type Pergunta = { id: string; texto: string; icone: ReactNode; responder: (dados: Dashboard) => Resposta; semResposta: string };
 
-const bebidas = (n: number) => `${num(n)} ${n === 1 ? "bebida" : "bebidas"}`;
+const brindes = (n: number) => `${num(n)} ${n === 1 ? "brinde" : "brindes"}`;
 const plural = (n: number, um: string, varios: string) => `${num(n)} ${n === 1 ? um : varios}`;
 const iconeSocial = (icone: ReactNode) => (
   <span className="grid size-7 place-items-center rounded-full bg-cerveja/30 text-primary [&_svg]:size-4!">{icone}</span>
@@ -21,39 +20,39 @@ const iconeSocial = (icone: ReactNode) => (
 export const PERGUNTAS: Pergunta[] = [
   {
     id: "pessoa-total",
-    texto: "Quem bebeu mais na festa?",
+    texto: "Quem brindou mais na festa?",
     icone: <IconeCopos />,
     responder: ({ ranking }) => {
-      const lider = ranking.find((p) => p.bebidas > 0);
-      return lider ? { destaque: lider.nome, detalhe: bebidas(lider.bebidas) } : null;
+      const lider = ranking.find((p) => p.brindes > 0);
+      return lider ? { destaque: lider.nome, detalhe: brindes(lider.brindes) } : null;
     },
-    semResposta: `Ninguém registrou ${TEMA.registros} ainda.`,
+    semResposta: "Ninguém brindou ainda.",
   },
   {
     id: "time-total",
-    texto: "Qual time bebeu mais?",
+    texto: "Qual time brindou mais?",
     icone: <IconeTime />,
     responder: ({ areas }) => {
-      const time = ordenarTimes(areas, "bebidas")[0];
-      return time ? { destaque: time.area, detalhe: bebidas(time.bebidas) } : null;
+      const time = ordenarTimes(areas, "brindes")[0];
+      return time ? { destaque: time.area, detalhe: brindes(time.brindes) } : null;
     },
-    semResposta: `Nenhum time registrou ${TEMA.registros} ainda.`,
+    semResposta: "Nenhum time brindou ainda.",
   },
   {
     id: "time-media",
-    texto: "Qual time bebeu mais por pessoa?",
+    texto: "Qual time brindou mais por pessoa?",
     icone: <IconeTimePorPessoa />,
-    responder: ({ destaques: { areaMaisSedenta: time } }) =>
-      time ? { destaque: time.area, detalhe: `${num(time.mediaBebidasPorPessoa, 1)} ${Math.round(time.mediaBebidasPorPessoa * 10) === 10 ? "bebida" : "bebidas"} por pessoa` } : null,
-    semResposta: `Nenhum time registrou ${TEMA.registros} ainda.`,
+    responder: ({ destaques: { timeLider: time } }) =>
+      time ? { destaque: time.area, detalhe: `${num(time.mediaBrindesPorPessoa, 1)} ${Math.round(time.mediaBrindesPorPessoa * 10) === 10 ? "brinde" : "brindes"} por pessoa` } : null,
+    semResposta: "Nenhum time brindou ainda.",
   },
   {
     id: "ultima-hora",
-    texto: "Quem mais bebeu na última hora?",
+    texto: "Quem mais brindou na última hora?",
     icone: <IconeUltimaHora />,
     responder: ({ destaques: { embalado } }) =>
-      embalado ? { destaque: embalado.nome, detalhe: `${bebidas(embalado.naJanela)} na última hora` } : null,
-    semResposta: `Ninguém registrou ${TEMA.registros} na última hora.`,
+      embalado ? { destaque: embalado.nome, detalhe: `${brindes(embalado.naJanela)} na última hora` } : null,
+    semResposta: "Ninguém brindou na última hora.",
   },
   {
     id: "foto-curtida",
@@ -68,18 +67,8 @@ export const PERGUNTAS: Pergunta[] = [
     texto: "Quem está mais hidratado?",
     icone: iconeSocial(<Droplets />),
     responder: ({ social }) =>
-      social?.maisHidratado ? { destaque: social.maisHidratado.nome, detalhe: plural(social.maisHidratado.total, "copo de água", "copos de água") } : null,
-    semResposta: "Ninguém registrou copo de água ainda.",
-  },
-  {
-    id: "drinks",
-    texto: "Quem mais tomou drinks?",
-    icone: iconeSocial(<Martini />),
-    responder: ({ social }) => {
-      const lider = social?.rankingDrinks[0];
-      return lider ? { destaque: lider.nome, detalhe: plural(lider.total, "drink", "drinks") } : null;
-    },
-    semResposta: "Ninguém registrou drink ainda.",
+      social?.maisHidratado ? { destaque: social.maisHidratado.nome, detalhe: plural(social.maisHidratado.total, "água", "águas") } : null,
+    semResposta: "Ninguém brindou com água ainda.",
   },
   {
     id: "feed",
@@ -92,10 +81,10 @@ export const PERGUNTAS: Pergunta[] = [
 ];
 
 const ROTACAO_TELAO_MS = 12_000;
-export const PERGUNTAS_SOCIAIS = new Set(["foto-curtida", "hidratado", "drinks", "feed"]);
+export const PERGUNTAS_SOCIAIS = new Set(["foto-curtida", "hidratado", "feed"]);
 
 export function PerguntasTematicas({ dados, headingId, compacto = false }: { dados: Dashboard; headingId: string; compacto?: boolean }) {
-  // No telão não cabem as sete perguntas: alterna entre as de consumo e as que premiam todo mundo.
+  // No telão não cabem todas as perguntas: alterna entre as do placar e as que premiam todo mundo.
   const [sociais, setSociais] = useState(false);
   useEffect(() => {
     if (!compacto) return;

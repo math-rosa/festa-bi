@@ -3,12 +3,29 @@
 import { useSyncExternalStore } from "react";
 import type { TipoPublicacao } from "./types";
 
-export function publicarMomento(token: string, envio: string, tipo: TipoPublicacao, texto: string, foto?: Blob) {
+type Extras = { marcados?: string[]; missao?: string | null };
+
+function anexarExtras(formulario: FormData, { marcados = [], missao }: Extras) {
+  for (const id of marcados) formulario.append("marcados", id);
+  if (missao) formulario.set("missao", missao);
+}
+
+export function publicarMomento(token: string, envio: string, tipo: TipoPublicacao, texto: string, foto?: Blob, extras: Extras = {}) {
   const formulario = new FormData();
+  anexarExtras(formulario, extras);
   formulario.set("tipo", tipo);
   formulario.set("texto", texto.trim());
   if (foto) formulario.set("foto", foto, "momento.jpg");
   return fetch("/api/feed/mensagens", { method: "POST", headers: { "x-token": token, "x-envio-id": envio }, body: formulario });
+}
+
+/** Registra o drink principal, que sempre leva uma selfie. */
+export function registrarDrink(token: string, envio: string, foto: Blob, legenda: string, extras: Extras = {}) {
+  const formulario = new FormData();
+  anexarExtras(formulario, extras);
+  formulario.set("foto", foto, "selfie.jpg");
+  if (legenda.trim()) formulario.set("legenda", legenda.trim());
+  return fetch("/api/copos", { method: "POST", headers: { "x-token": token, "x-envio-id": envio }, body: formulario });
 }
 
 const CHAVE = "dashboard-alcoolico:token";
@@ -147,6 +164,18 @@ function carregarImagem(arquivo: File): Promise<HTMLImageElement> {
 
 export const hora = (iso: string) =>
   new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+/** "há 5 min", "há 2 h" ou "agora". */
+export function haQuanto(iso: string, agora: number) {
+  const minutos = Math.floor((agora - Date.parse(iso)) / 60_000);
+  if (minutos < 1) return "agora";
+  if (minutos < 60) return `há ${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  return horas < 24 ? `há ${horas} h` : `há ${Math.floor(horas / 24)} d`;
+}
+
+/** "Bia", "Bia e Dani" ou "Bia, Dani e Rafa". */
+export const listarNomes = (nomes: string[]) => new Intl.ListFormat("pt-BR", { type: "conjunction" }).format(nomes);
 
 export const num = (n: number, casas = 0) =>
   n.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });

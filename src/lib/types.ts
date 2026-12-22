@@ -30,15 +30,31 @@ export type Copo = {
   foto: string | null; // chave da foto (servida por /api/fotos/<chave>)
   fotoOculta?: boolean;
   legenda?: string | null;
-  volumeMl?: number | null;
+  /** Início da missão relâmpago cumprida com este registro. */
+  missao?: string | null;
   criadoEm: string; // ISO
 };
 
+/** Pessoa marcada num brinde em grupo. Só pontua depois de confirmar no próprio celular. */
+export type Marcacao = {
+  registroId: string;
+  participanteId: string;
+  criadoEm: string; // ISO
+  confirmadaEm: string | null;
+};
+
+/** Tudo o que o placar e o feed usam, lido de uma vez do banco. */
+export type DadosFesta = {
+  participantes: Participante[];
+  copos: Copo[];
+  mensagens: MensagemFeed[];
+  reacoes: Reacao[];
+  marcacoes: Marcacao[];
+};
+
 export type Ajustes = {
-  copoMl: number;
-  estoqueLitros: number;
-  reservaLiberada: boolean;
-  /** Início e fim da contagem (ISO): o copo "esperado" esvazia em linha reta nesse intervalo. */
+  metaBrindes: number;
+  /** Início e fim da festa (ISO). */
   inicioContagem: string;
   fimContagem: string;
   encerradaEm?: string;
@@ -65,10 +81,13 @@ export type Reacao = {
   criadoEm: string; // ISO
 };
 
-export const TIPOS_PUBLICACAO = { foto: "Só foto", agua: "Copo de água", drink: "Drink" } as const;
+export const TIPOS_PUBLICACAO = { foto: "Só foto", agua: "Água", drink: "Drink" } as const;
 export type TipoPublicacao = keyof typeof TIPOS_PUBLICACAO;
 export const TIPOS_REGISTRO = { chopp: TEMA.principal, agua: TIPOS_PUBLICACAO.agua, drink: TIPOS_PUBLICACAO.drink, foto: TIPOS_PUBLICACAO.foto } as const;
 export type TipoRegistro = keyof typeof TIPOS_REGISTRO;
+/** Sem repetir "Drink" quando ele já é o item principal do tema. */
+export const TIPOS_ESCOLHA = (Object.keys(TIPOS_REGISTRO) as TipoRegistro[])
+  .filter((tipo) => tipo !== "drink" || TIPOS_REGISTRO.drink !== TIPOS_REGISTRO.chopp);
 
 export type FotoPublicada = { id: string; foto: string; criadoEm: string; tipo: TipoRegistro };
 
@@ -81,6 +100,7 @@ export type MensagemFeed = {
   mensagemId?: string | null;
   foto?: string | null;
   tipoPublicacao?: TipoPublicacao | null;
-  volumeCopoMl?: number | null;
+  /** Início da missão relâmpago cumprida, ou "galera" na foto da meta da festa. */
+  missao?: string | null;
   criadoEm: string; // ISO
 };

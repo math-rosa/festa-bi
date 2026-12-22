@@ -1,7 +1,7 @@
 "use client";
 
 import { TEMA } from "@/lib/tema";
-import { Camera, Check, CircleAlert, Download, Share2, Shield, Sparkles } from "lucide-react";
+import { Check, CircleAlert, Download, Share2, Shield, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
@@ -26,14 +26,12 @@ import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/
 import { Spinner } from "@/components/ui/spinner";
 import { esquecerToken, hora, lerResposta, lerToken, num, useToken } from "@/lib/cliente";
 import { useInstalacao } from "@/lib/instalacao-app";
-import { TIPOS_REGISTRO, type FotoPublicada, type Participante, type SelfiePerfil, type TipoRegistro } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { TIPOS_ESCOLHA, TIPOS_REGISTRO, type FotoPublicada, type Participante, type SelfiePerfil, type TipoRegistro } from "@/lib/types";
 
 type Eu = {
   participante: Participante;
   administrador: boolean;
-  copos: number;
-  litros: number;
+  brindes: number;
   posicao: number | null;
   posicaoArea: number | null;
   totalAreas: number;
@@ -189,7 +187,7 @@ export default function PerfilPage() {
             <h1 className="text-[clamp(1.25rem,4vw,1.65rem)] leading-tight font-bold tracking-tight">
               Meu perfil
             </h1>
-            <p className="text-xs text-muted-foreground sm:text-sm">Seus copos, posição e selfies salvas</p>
+            <p className="text-xs text-muted-foreground sm:text-sm">Seus brindes, posição e fotos</p>
           </div>
         </div>
         <NavegacaoEvento atual="perfil" />
@@ -205,7 +203,7 @@ export default function PerfilPage() {
             <div className="space-y-1">
               <h2 className="text-lg font-semibold">Você ainda não entrou na festa</h2>
               <p className="text-sm text-muted-foreground">
-                Informe seu nome e área para registrar copos, aparecer no ranking e guardar suas selfies.
+                Informe seu nome e time para brindar, aparecer no ranking e guardar suas fotos.
               </p>
             </div>
             <Link href="/?destino=/perfil" className={buttonVariants({ size: "action" })}>
@@ -245,7 +243,7 @@ export default function PerfilPage() {
                     )}
                     {eu.ultimoCopo && (
                       <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-                        Último copo às {hora(eu.ultimoCopo)}
+                        Último drink às {hora(eu.ultimoCopo)}
                       </p>
                     )}
                   </div>
@@ -254,12 +252,12 @@ export default function PerfilPage() {
                 <CardContent className="space-y-4">
                   <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div className="rounded-lg border border-border bg-background/60 p-3">
-                      <dt className="text-xs text-muted-foreground">Copos</dt>
-                      <dd className="text-2xl font-semibold tabular-nums">{num(eu.copos)}</dd>
+                      <dt className="text-xs text-muted-foreground">Brindes</dt>
+                      <dd className="text-2xl font-semibold tabular-nums">{num(eu.brindes)}</dd>
                     </div>
                     <div className="rounded-lg border border-border bg-background/60 p-3">
-                      <dt className="text-xs text-muted-foreground">Litros</dt>
-                      <dd className="text-2xl font-semibold tabular-nums">{num(eu.litros, 1)} L</dd>
+                      <dt className="text-xs text-muted-foreground">Águas</dt>
+                      <dd className="text-2xl font-semibold tabular-nums">{num(eu.resumo?.aguas ?? 0)}</dd>
                     </div>
                     <div className="rounded-lg border border-border bg-background/60 p-3">
                       <dt className="text-xs text-muted-foreground">Ranking geral</dt>
@@ -268,7 +266,7 @@ export default function PerfilPage() {
                       </dd>
                     </div>
                     <div className="rounded-lg border border-border bg-background/60 p-3">
-                      <dt className="text-xs text-muted-foreground">Sua área</dt>
+                      <dt className="text-xs text-muted-foreground">Seu time</dt>
                       <dd className="text-2xl font-semibold tabular-nums">
                         {eu.posicaoArea ? `${num(eu.posicaoArea)}º/${num(eu.totalAreas)}` : "—"}
                       </dd>
@@ -295,9 +293,6 @@ export default function PerfilPage() {
                         </>
                       )}
                     </Button>
-                    <Link href="/copo" className={cn(buttonVariants({ size: "touch" }), "hidden lg:inline-flex")}>
-                      <Camera className="size-4" aria-hidden="true" /> Registrar copo
-                    </Link>
                   </div>
                   {perfilSalvo && <p role="status" className="text-sm text-success">Perfil atualizado.</p>}
                   <InstalarChopp />
@@ -352,12 +347,12 @@ export default function PerfilPage() {
                                 <form onSubmit={(evento) => void editarTipoFoto(evento, foto)} className="grid gap-2">
                                   <label className="grid gap-1 text-sm font-medium">
                                     Tipo de registro
-                                    <select key={foto.tipo} name="tipo" defaultValue={foto.tipo} disabled={Boolean(editandoFoto)}
+                                    <select key={foto.tipo} name="tipo" defaultValue={TIPOS_ESCOLHA.includes(foto.tipo) ? foto.tipo : "chopp"} disabled={Boolean(editandoFoto)}
                                       className="min-h-11 rounded-md border border-input bg-background px-3 text-foreground">
-                                      {Object.entries(TIPOS_REGISTRO).map(([tipo, rotulo]) => <option key={tipo} value={tipo}>{rotulo}</option>)}
+                                      {TIPOS_ESCOLHA.map((tipo) => <option key={tipo} value={tipo}>{TIPOS_REGISTRO[tipo]}</option>)}
                                     </select>
                                   </label>
-                                  <p className="text-xs text-muted-foreground">{TEMA.principal} e drink contam no ranking. O estoque contabiliza {TEMA.principalComArtigo}.</p>
+                                  <p className="text-xs text-muted-foreground">Drink e água valem 1 brinde. Só foto não conta no ranking.</p>
                                   <Button type="submit" size="touch" disabled={Boolean(editandoFoto)}>
                                     {editandoFoto === foto.id ? "Salvando…" : "Salvar tipo"}
                                   </Button>
@@ -415,7 +410,7 @@ function ResumoConfra({ eu, token }: { eu: Eu; token: string }) {
       const resposta = await fetch("/api/eu/resumo", { headers: { "x-token": token }, cache: "no-store" });
       if (!resposta.ok || !resposta.headers.get("content-type")?.startsWith("image/")) throw new Error();
       const blob = await resposta.blob();
-      const arquivo = new File([blob], "resumo-chopp-bi.png", { type: "image/png" });
+      const arquivo = new File([blob], "resumo-da-festa.png", { type: "image/png" });
       setImagem({ arquivo, url: URL.createObjectURL(blob) });
     } catch {
       setErro("Não foi possível gerar o resumo agora. Tente novamente.");
@@ -459,7 +454,7 @@ function ResumoConfra({ eu, token }: { eu: Eu; token: string }) {
       <CardContent className="space-y-3">
         {eu.resumo && (
           <p className="text-sm tabular-nums">
-            {num(eu.copos)} {eu.copos === 1 ? "copo" : "copos"} de chopp · {num(eu.resumo.aguas)} {eu.resumo.aguas === 1 ? "copo" : "copos"} de água
+            {num(eu.brindes)} {eu.brindes === 1 ? "brinde" : "brindes"} · {num(eu.resumo.aguas)} {eu.resumo.aguas === 1 ? "água" : "águas"}
             {" · "}{num(eu.resumo.drinks)} {eu.resumo.drinks === 1 ? "drink" : "drinks"}
             {" · "}{num(eu.resumo.fotos)} {eu.resumo.fotos === 1 ? "foto" : "fotos"} · {num(eu.resumo.recados)} {eu.resumo.recados === 1 ? "recado" : "recados"}
           </p>

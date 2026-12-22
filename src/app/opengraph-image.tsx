@@ -23,8 +23,25 @@ export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 export default async function OpenGraphImage() {
-  const logoBuffer = await readFile(join(process.cwd(), "public", "temas", TEMA.id, "logo.png"));
-  const logoDataUri = `data:image/png;base64,${logoBuffer.toString("base64")}`;
+  const imagem = async (arquivo: string) =>
+    `data:image/png;base64,${(await readFile(join(process.cwd(), "public", "temas", TEMA.id, arquivo))).toString("base64")}`;
+  if (TEMA.id === "festa") {
+    return new ImageResponse(
+      (
+        <div style={{
+          width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
+          gap: 40, backgroundColor: TEMA.cores.fundo, color: TEMA.cores.texto,
+        }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={await imagem("marca.png")} width={760} height={244} alt="" style={{ objectFit: "contain" }} />
+          <div style={{ display: "flex", fontSize: 44, fontWeight: 700 }}>{TEMA.descricao}</div>
+          <div style={{ display: "flex", fontSize: 34, color: TEMA.cores.suave }}>{horario}</div>
+        </div>
+      ),
+      { ...size },
+    );
+  }
+  const logoDataUri = await imagem("logo.png");
 
   return new ImageResponse(
     (
@@ -39,7 +56,7 @@ export default async function OpenGraphImage() {
           gap: 48,
           backgroundColor: TEMA.cores.fundo,
           backgroundImage: `radial-gradient(ellipse at 22% 50%, ${TEMA.cores.brilho} 0%, ${TEMA.cores.fundo} 62%)`,
-          color: "#1e2a3a",
+          color: TEMA.cores.texto,
           padding: 56,
           fontFamily: "system-ui, -apple-system, Segoe UI, sans-serif",
         }}
@@ -81,7 +98,7 @@ export default async function OpenGraphImage() {
               fontWeight: 800,
               letterSpacing: -4,
               lineHeight: 1,
-              color: "#1e2a3a",
+              color: TEMA.cores.texto,
             }}
           >
             {TEMA.nomeApp}

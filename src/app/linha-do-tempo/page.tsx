@@ -19,6 +19,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { hora, lerResposta, num } from "@/lib/cliente";
 import type { LinhaDoTempo } from "@/lib/stats";
+import { TIPOS_REGISTRO } from "@/lib/types";
 
 /** Tempo de cada foto na apresentação (o fade dura ~0,7 s dentro dele). */
 const PASSO_MS = 2400;
@@ -73,10 +74,10 @@ function montarGrupos(dados: LinhaDoTempo) {
       id: f.id,
       src: f.foto,
       criadoEm: f.criadoEm,
-      legenda: [`Copo ${f.n}`, hora(f.criadoEm)],
-      legendaGrande: `Copo ${num(f.n)} de ${num(p.total)} · ${hora(f.criadoEm)}`,
-      titulo: `${p.nome} · Copo ${f.n}`,
-      alt: `${p.nome}, copo ${f.n}`,
+      legenda: [TIPOS_REGISTRO[f.tipo], hora(f.criadoEm)],
+      legendaGrande: `${TIPOS_REGISTRO[f.tipo]} · ${hora(f.criadoEm)}`,
+      titulo: `${p.nome} · ${TIPOS_REGISTRO[f.tipo]}`,
+      alt: `Foto de ${p.nome} às ${hora(f.criadoEm)}`,
     })),
   }));
 
@@ -91,8 +92,8 @@ function montarGrupos(dados: LinhaDoTempo) {
           criadoEm: f.criadoEm,
           legenda: [primeiroNome(p.nome), hora(f.criadoEm)],
           legendaGrande: `${p.nome} · ${p.area} · ${hora(f.criadoEm)}`,
-          titulo: `${p.nome} · Copo ${f.n}`,
-          alt: `${p.nome}, copo ${f.n}`,
+          titulo: `${p.nome} · ${TIPOS_REGISTRO[f.tipo]}`,
+          alt: `Foto de ${p.nome} às ${hora(f.criadoEm)}`,
         } satisfies FotoLinha,
       })),
     )
@@ -198,7 +199,7 @@ export default function LinhaDoTempoPage() {
         <Skeleton role="status" aria-label="Carregando selfies" className="h-56 motion-reduce:animate-none" />
       ) : dados.length === 0 ? (
         <Empty className="min-h-64 border border-border bg-card">
-          <EmptyHeader><EmptyMedia variant="icon"><ImageIcon aria-hidden="true" /></EmptyMedia><h2 className="text-lg font-semibold">Nenhuma selfie registrada</h2><EmptyDescription>As fotos aparecem aqui depois do primeiro registro com selfie.</EmptyDescription></EmptyHeader>
+          <EmptyHeader><EmptyMedia variant="icon"><ImageIcon aria-hidden="true" /></EmptyMedia><h2 className="text-lg font-semibold">Nenhuma foto ainda</h2><EmptyDescription>As fotos aparecem aqui depois do primeiro registro com selfie.</EmptyDescription></EmptyHeader>
         </Empty>
       ) : (
         <>

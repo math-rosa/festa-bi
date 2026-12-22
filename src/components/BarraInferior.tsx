@@ -8,7 +8,7 @@ import { useToken } from "@/lib/cliente";
 import { FEED_ATIVO, VIDEO_ENCERRAMENTO } from "@/lib/config";
 import { cn } from "@/lib/utils";
 
-export type AbaInferior = "inicio" | "painel" | "feed" | "video" | "copo" | "linha" | "perfil";
+export type AbaInferior = "inicio" | "painel" | "feed" | "video" | "linha" | "perfil" | "premios";
 
 type IconeAba = ComponentType<{
   className?: string;
@@ -34,7 +34,7 @@ function Aba({
       href={href}
       aria-label={ariaLabel}
       aria-current={ativa ? "page" : undefined}
-      className="barra-inferior__aba group relative flex min-h-12 min-w-0 flex-col items-center justify-end gap-1 rounded-xl px-1 py-1 text-[11px] leading-tight touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="barra-inferior__aba group relative flex min-h-12 min-w-0 flex-col items-center justify-end gap-1 rounded-xl px-1 py-1 text-[13px] leading-tight touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span
         aria-hidden="true"
@@ -70,7 +70,7 @@ export function BarraInferior({ atual }: { atual: AbaInferior }) {
   return (
     <nav
       aria-label="Navegação do aplicativo"
-      className="barra-inferior fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/92 shadow-[0_-6px_20px_-12px_rgba(30,42,58,0.18)] backdrop-blur-xl lg:hidden print:hidden"
+      className="barra-inferior fixed inset-x-0 bottom-0 z-30 border-t border-border bg-card/92 shadow-[0_-6px_20px_-12px_rgba(0,0,0,0.3)] backdrop-blur-xl lg:hidden print:hidden"
     >
       <div className="mx-auto grid max-w-[540px] grid-cols-5 items-end gap-0.5 pt-1.5">
         <Aba
@@ -88,20 +88,16 @@ export function BarraInferior({ atual }: { atual: AbaInferior }) {
 
         <Link
           href={destinoRegistrar}
-          aria-label="Registrar copo"
-          aria-current={atual === "copo" ? "page" : undefined}
-          className="barra-inferior__hero-link -mt-5 flex min-h-12 min-w-0 flex-col items-center justify-end gap-1 rounded-xl px-1 py-1 text-[11px] leading-tight touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          aria-label="Brindar"
+          className="barra-inferior__hero-link -mt-7 flex min-h-12 min-w-0 flex-col items-center justify-end gap-1 rounded-xl px-1 py-1 text-[13px] leading-tight touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span aria-hidden="true" className="barra-inferior__fab">
-            <IconeBebida className="size-[22px] shrink-0" strokeWidth={2.25} />
+            <IconeBebida className="size-7 shrink-0" strokeWidth={2.25} />
           </span>
           <span
-            className={cn(
-              "max-w-full truncate font-semibold",
-              atual === "copo" ? "text-primary" : "text-foreground",
-            )}
+            className="max-w-full truncate font-semibold text-foreground"
           >
-            Registrar
+            Brindar
           </span>
         </Link>
 

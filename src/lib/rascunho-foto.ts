@@ -10,6 +10,10 @@ type Rascunho = {
   envio: string;
   tipo: TipoRegistro;
   texto: string;
+  /** Pessoas marcadas no brinde. */
+  marcados?: string[];
+  /** Foto da galera, liberada pela meta da festa. */
+  galera?: boolean;
 };
 type Previa = Rascunho & { url: string };
 type RascunhoSalvo = Omit<Rascunho, "blob"> & { bytes: ArrayBuffer };
@@ -85,14 +89,14 @@ export function useRascunhoFoto(
     }
   }
 
-  async function atualizar(tipo: TipoRegistro, texto: string) {
+  async function atualizar(mudancas: Partial<Pick<Rascunho, "tipo" | "texto" | "marcados" | "galera">>) {
     if (!chave || !foto) return;
     const { envio } = foto;
     try {
       await acessar("readwrite", (arquivos) => {
         const pedido = arquivos.get(chave);
         pedido.onsuccess = () => {
-          if (pedido.result?.envio === envio) arquivos.put({ ...pedido.result, tipo, texto }, chave);
+          if (pedido.result?.envio === envio) arquivos.put({ ...pedido.result, ...mudancas }, chave);
         };
         return pedido;
       });

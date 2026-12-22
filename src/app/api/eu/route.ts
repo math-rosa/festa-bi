@@ -1,25 +1,43 @@
 import { perfilEhAdmin } from "@/lib/acesso-admin";
 import { comAcessoEvento, festaEncerrada, limparTexto } from "@/lib/api";
+import { convitesPendentes, missaoAtiva } from "@/lib/brindar";
 import { db } from "@/lib/db";
 import { equipeOficial } from "@/lib/equipes";
 import { apagarFotos, fotoUrl, salvarFoto } from "@/lib/fotos";
 import { avisarMudancaPodio } from "@/lib/notificacoes";
+import { calcularBrindes } from "@/lib/pontos";
 import { calcularDashboard, calcularSocial, chaveArea, fotoPerfilPublica, selfiePublica } from "@/lib/stats";
 import { TIPOS_REGISTRO, type FotoPublicada, type Participante, type SelfiePerfil, type TipoRegistro } from "@/lib/types";
 
-async function responderPerfil(eu: Participante) {
-  const [{ participantes, copos, mensagens, reacoes }, ajustes] = await Promise.all([db.listarFeed(), db.ajustes()]);
-  const painel = calcularDashboard(participantes, copos, ajustes, mensagens);
-  const social = calcularSocial(participantes, copos, mensagens, reacoes);
+async function responderPerfil(eu: Participante, resumido = false) {
+  const [dados, ajustes] = await Promise.all([db.listarFeed(), db.ajustes()]);
+  const { participantes, copos, mensagens } = dados;
+  const painel = calcularDashboard(dados, ajustes);
+  const placar = calcularBrindes(dados);
+  const missao = missaoAtiva(ajustes);
+  const social = calcularSocial(dados);
   const minhasPublicacoes = mensagens.filter((m) => m.participanteId === eu.id);
   const idx = painel.ranking.findIndex((r) => r.id === eu.id);
   const minhaLinha = idx >= 0 ? painel.ranking[idx] : null;
-  const posicao = minhaLinha && minhaLinha.bebidas > 0 ? idx + 1 : null;
+  const posicao = minhaLinha && minhaLinha.brindes > 0 ? idx + 1 : null;
 
-  const areasComCopos = painel.areas.filter((a) => a.bebidas > 0);
+  const areasComBrindes = painel.areas.filter((a) => a.brindes > 0);
   const minhaAreaChave = chaveArea(eu.area);
-  const idxArea = areasComCopos.findIndex((a) => chaveArea(a.area) === minhaAreaChave);
+  const idxArea = areasComBrindes.findIndex((a) => chaveArea(a.area) === minhaAreaChave);
   const posicaoArea = idxArea >= 0 ? idxArea + 1 : null;
+
+  const essencial = {
+    brindes: minhaLinha?.brindes ?? 0,
+    posicao,
+    encerradaEm: ajustes.encerradaEm,
+    ritmo: placar.ritmo(eu.id),
+    convites: ajustes.encerradaEm ? [] : convitesPendentes(dados, eu.id),
+    missao: missao && { ...missao, cumprida: placar.missaoCumprida(eu.id, missao.inicio) },
+    meta: { brindes: ajustes.metaBrindes, total: placar.total },
+  };
+  if (resumido) {
+    return Response.json({ ...essencial, participante: { nome: eu.nome, foto: minhaLinha?.foto ?? null } }, { headers: { "Cache-Control": "no-store" } });
+  }
 
   const meus = copos.filter((c) => c.participanteId === eu.id);
   const selfieDoPerfil = eu.fotoPerfilCopoId ? meus.find((c) => c.id === eu.fotoPerfilCopoId) : undefined;
@@ -40,18 +58,14 @@ async function responderPerfil(eu: Participante) {
     {
       participante: { ...eu, fotoPerfil: fotoPerfilPublica(eu, selfieDoPerfil) },
       administrador: perfilEhAdmin(eu.id),
-      copos: meus.length,
-      copoMl: ajustes.copoMl,
-      encerradaEm: ajustes.encerradaEm,
-      litros: minhaLinha?.litros ?? 0,
-      posicao,
+      ...essencial,
       posicaoArea,
-      totalAreas: areasComCopos.length,
+      totalAreas: areasComBrindes.length,
       ultimoCopo: meus.at(-1)?.criadoEm ?? null,
       medalhas: social.medalhas[eu.id] ?? [],
       resumo: {
-        aguas: minhasPublicacoes.filter((m) => m.tipoPublicacao === "agua").length,
-        drinks: minhasPublicacoes.filter((m) => m.tipoPublicacao === "drink").length,
+        aguas: minhaLinha?.aguas ?? 0,
+        drinks: minhaLinha?.drinks ?? 0,
         fotos: selfies.length + minhasPublicacoes.filter((m) => m.foto).length,
         recados: minhasPublicacoes.filter((m) => !m.tipoPublicacao).length,
         participantes: participantes.length,
@@ -72,7 +86,8 @@ async function _GET(req: Request) {
   if (parametros.get("somenteId") === "1") {
     return Response.json({ id: eu.id }, { headers: { "Cache-Control": "no-store" } });
   }
-  return responderPerfil(eu);
+  // O Início consulta a cada poucos segundos e só precisa do placar e dos convites.
+  return responderPerfil(eu, parametros.get("resumido") === "1");
 }
 
 async function descartarFoto(chave: string) {

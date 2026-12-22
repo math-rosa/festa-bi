@@ -174,7 +174,7 @@ export function EditarPerfil({
           <div className="space-y-2">
             <Label htmlFor="perfil-equipe">Equipe ou área</Label>
             <SeletorEquipe id="perfil-equipe" equipes={equipes} valor={equipe} aoMudar={setEquipe} disabled={ocupado} descricao="perfil-equipe-ajuda" className="h-11" />
-            <p id="perfil-equipe-ajuda" className="text-xs text-muted-foreground">Seus copos contam para a equipe selecionada.</p>
+            <p id="perfil-equipe-ajuda" className="text-xs text-muted-foreground">Seus brindes contam para a equipe selecionada.</p>
           </div>
           {erro && <Alert variant="destructive"><AlertDescription>{erro}</AlertDescription></Alert>}
           <Button type="submit" size="action" disabled={ocupado} className="w-full">
