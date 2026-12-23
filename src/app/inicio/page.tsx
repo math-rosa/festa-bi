@@ -3,7 +3,6 @@
 import { Camera, ChevronRight, CircleAlert, Clapperboard, Droplet, Trophy, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { AvatarPessoa } from "@/components/AvatarPessoa";
 import { BarraInferior } from "@/components/BarraInferior";
 import { LinkPerfil } from "@/components/LinkPerfil";
 import { Faiscas, Marca } from "@/components/Marca";
@@ -120,16 +119,16 @@ export default function Inicio() {
   );
 
   return (
-    <main className="relative mx-auto min-h-dvh w-full max-w-[560px] pb-[calc(7rem+env(safe-area-inset-bottom))] lg:max-w-[1180px] lg:px-6 lg:pb-10">
+    <main className="relative mx-auto flex min-h-dvh w-full max-w-[560px] flex-col pb-[calc(6.25rem+env(safe-area-inset-bottom))] lg:block lg:max-w-[1180px] lg:px-6 lg:pb-10">
       {topo}
       {semConvite ? aviso("Acesse pelo convite", "Abra o link enviado pela organização para entrar na festa.")
         : dados ? <Festa dados={dados} eu={eu} logado={Boolean(token)} token={token ?? null} agora={agora} aoResponder={atualizarAgora} />
         : offline ? aviso("Não deu para carregar a festa", "Confira a conexão e tente de novo.",
           <Button type="button" variant="outline" size="touch" onClick={atualizarAgora}>Tentar novamente</Button>)
         : (
-          <div aria-hidden="true" className="space-y-4 lg:pt-8">
-            <Skeleton className="h-[340px] rounded-none motion-reduce:animate-none lg:rounded-3xl" />
-            <Skeleton className="mx-5 h-28 motion-reduce:animate-none" />
+          <div aria-hidden="true" className="flex flex-1 flex-col gap-3 lg:pt-8">
+            <Skeleton className="min-h-40 flex-1 rounded-none motion-reduce:animate-none lg:min-h-[340px] lg:rounded-3xl" />
+            <Skeleton className="mx-5 h-20 motion-reduce:animate-none" />
           </div>
         )}
       <BarraInferior atual="inicio" />
@@ -149,13 +148,14 @@ function Festa({ dados, eu, logado, token, agora, aoResponder }: {
   const metaBatida = meta > 0 && kpis.brindes >= meta;
 
   return (
-    <div className="lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-10 lg:pt-8">
+    <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:gap-x-10 lg:pt-8">
       <Destaque momento={ultimo} fim={encerrada || reta} agora={agora} />
       <div className="min-w-0 lg:flex lg:flex-col lg:justify-center">
-        <h2 className="mt-6 px-5 font-display text-[clamp(1.25rem,6.2vw,1.5rem)]/tight font-extrabold tracking-tight italic lg:mt-0 lg:px-0 lg:text-3xl">Do primeiro brinde ao último</h2>
+        {/* No celular o Início cabe em uma tela: a sequência de fotos fica na aba Timeline. */}
+        <h2 className="hidden font-display text-3xl/tight font-extrabold tracking-tight italic lg:block">Do primeiro brinde ao último</h2>
         {momentos.length > 0 ? (
           <Link href="/linha-do-tempo" aria-label="Ver a linha do tempo da festa"
-            className="mt-1 flex gap-1.5 overflow-x-auto px-4.5 py-3 [scrollbar-width:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:-mx-2 lg:px-2">
+            className="-mx-2 mt-1 hidden gap-1.5 overflow-x-auto px-2 py-3 [scrollbar-width:none] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:flex">
             {momentos.map((m, i) => (
               <span key={m.id} className={cn("foto-impressa relative w-[150px] shrink-0", ["-rotate-3", "rotate-2", "-rotate-2", "rotate-1"][i % 4])}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -164,28 +164,24 @@ function Festa({ dados, eu, logado, token, agora, aoResponder }: {
               </span>
             ))}
           </Link>
-        ) : <p className="mt-1.5 px-5 text-[15px] text-muted-foreground lg:px-0">As fotos da festa aparecem aqui, na ordem em que acontecem.</p>}
+        ) : <p className="mt-1.5 hidden text-[15px] text-muted-foreground lg:block">As fotos da festa aparecem aqui, na ordem em que acontecem.</p>}
 
         <div className="mt-3 grid gap-3 px-5 lg:mt-5 lg:px-0">
           <Momentos eu={eu} token={token} agora={agora} encerrada={encerrada} fim={reta ? fim : null} aoResponder={aoResponder} />
-          <div className="grid grid-cols-[minmax(0,1.38fr)_minmax(0,1fr)] gap-3">
-            <Link href={logado ? "/dashboard" : "/?destino=/inicio"} className={cn(cartao, "flex min-h-26 min-w-0 items-center gap-3 p-3")}>
+          <div className="grid grid-cols-2 gap-3">
+            <Link href={logado ? "/dashboard" : "/?destino=/inicio"} className={cn(cartao, "flex min-h-20 min-w-0 items-center px-4 py-3")}>
               {eu ? (
-                <>
-                  <AvatarPessoa foto={eu.participante.foto} nome={eu.participante.nome} className="size-[clamp(3rem,17vw,4.5rem)] shrink-0 ring-3 ring-cerveja" classNameIniciais="bg-areia font-display text-xl font-extrabold" />
-                  <span className="min-w-0 text-[15px]/5 font-medium">
-                    <b className="mb-0.5 block font-display text-[clamp(1.1rem,6vw,1.55rem)]/tight font-black tracking-tight">{eu.posicao ? `${num(eu.posicao)}º lugar` : "Sua vez!"}</b>
-                    {eu.brindes === 0 ? "Faça o 1º brinde" : `${num(eu.brindes)} ${eu.brindes === 1 ? "brinde" : "brindes"}`}
-                  </span>
-                </>
+                <span className="min-w-0 text-[13px]/4.5 font-medium">
+                  <b className="mb-0.5 block font-display text-[clamp(1.35rem,6.6vw,1.7rem)]/none font-extrabold tracking-tight">{eu.posicao ? `${num(eu.posicao)}º lugar` : "Sua vez!"}</b>
+                  {eu.brindes === 0 ? "Faça o 1º brinde" : `${num(eu.brindes)} ${eu.brindes === 1 ? "brinde" : "brindes"}`}
+                </span>
               ) : logado ? <span className="text-[15px] text-muted-foreground">Carregando seu placar…</span> : (
                 <span className="text-[15px]/5"><b className="block font-display text-xl font-black">Entre na festa</b>Faça seu cadastro para brindar.</span>
               )}
             </Link>
-            <Link href={metaBatida && !encerrada ? "/copo?galera=1" : "/dashboard"} className={cn(cartao, "flex min-h-26 min-w-0 items-center gap-2.5 p-3")}>
-              <Faiscas className="h-5 w-9 shrink-0 max-[359px]:hidden" />
+            <Link href={metaBatida && !encerrada ? "/copo?galera=1" : "/dashboard"} className={cn(cartao, "flex min-h-20 min-w-0 items-center px-4 py-3")}>
               <span className="min-w-0 text-[13px]/4.5 font-medium">
-                <b className="mb-0.5 block font-display text-[27px]/none font-extrabold tracking-tight tabular-nums">{num(kpis.brindes)}</b>
+                <b className="mb-0.5 block font-display text-[clamp(1.35rem,6.6vw,1.7rem)]/none font-extrabold tracking-tight tabular-nums">{num(kpis.brindes)}{!encerrada && meta > kpis.brindes && <span className="font-sans text-[13px] font-medium tracking-normal"> {kpis.brindes === 1 ? "brinde" : "brindes"}</span>}</b>
                 {encerrada || !(meta > 0) ? (kpis.brindes === 1 ? "brinde na festa" : "brindes na festa")
                   : metaBatida ? "meta batida! tire a foto" : `${meta - kpis.brindes === 1 ? "falta" : "faltam"} ${num(meta - kpis.brindes)} pra foto`}
               </span>
@@ -201,7 +197,7 @@ function Festa({ dados, eu, logado, token, agora, aoResponder }: {
 function Destaque({ momento, fim, agora }: { momento?: Momento; fim: boolean; agora: number }) {
   if (!momento) {
     return (
-      <section aria-label="Começo da festa" className="relative grid h-[clamp(16rem,40dvh,21.5rem)] place-items-center bg-card pt-16 lg:h-full lg:min-h-[30rem] lg:rounded-3xl lg:pt-0">
+      <section aria-label="Começo da festa" className="relative grid min-h-52 flex-1 place-items-center bg-card pt-16 lg:h-full lg:min-h-[30rem] lg:rounded-3xl lg:pt-0">
         <div className="space-y-3 text-center">
           <Faiscas className="mx-auto h-10" />
           <p className="etiqueta text-[26px]">Bora brindar?</p>
@@ -212,17 +208,19 @@ function Destaque({ momento, fim, agora }: { momento?: Momento; fim: boolean; ag
   }
   const frase = momento.texto || (fim ? "Que noite, hein?" : "Saúde!");
   return (
-    <section aria-label="Último momento" className="relative">
-      <Link href="/feed" className="block focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:h-full">
+    <section aria-label="Último momento" className="relative flex min-h-40 flex-1 flex-col lg:block">
+      <Link href="/feed" className="relative block flex-1 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring lg:h-full">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img key={momento.id} src={momento.foto} alt={`Foto mais recente, de ${momento.nome}`} fetchPriority="high"
-          className="h-[clamp(16rem,40dvh,21.5rem)] w-full object-cover object-[50%_35%] motion-safe:animate-in motion-safe:fade-in lg:h-[min(68dvh,38rem)] lg:rounded-3xl" />
+          className="absolute inset-0 size-full object-cover object-[50%_35%] motion-safe:animate-in motion-safe:fade-in lg:static lg:h-[min(68dvh,38rem)] lg:rounded-3xl" />
         <span aria-hidden="true" className="absolute inset-x-0 top-0 h-28 bg-linear-to-b from-background/85 to-transparent lg:hidden" />
-        <span className={cn("etiqueta absolute bottom-3 left-4.5 max-w-[calc(100%-2.25rem)] wrap-anywhere", frase.length > 24 ? "text-lg" : "text-[26px]")}>
-          <span className="line-clamp-2">{frase}</span>
+        <span className="absolute inset-x-0 bottom-0 block bg-linear-to-t from-background via-background/75 to-transparent px-4.5 pt-14 pb-1 lg:rounded-b-3xl lg:pb-4">
+          <span className={cn("etiqueta max-w-full wrap-anywhere", frase.length > 24 ? "text-lg" : "text-[26px]")}>
+            <span className="line-clamp-2">{frase}</span>
+          </span>
+          <span className="mt-2 block truncate text-[13px] font-medium text-foreground">{momento.nome}, {haQuanto(momento.criadoEm, agora)}</span>
         </span>
       </Link>
-      <p className="px-5 pt-2 text-right text-[13px] font-medium text-muted-foreground lg:px-0">{momento.nome}, {haQuanto(momento.criadoEm, agora)}</p>
     </section>
   );
 }
@@ -318,18 +316,18 @@ function MetaBatida({ meta, batidaEm, foto }: { meta: number; batidaEm: string; 
     <Dialog open={aberta} onOpenChange={(abrir) => { if (!abrir) fechar(); }}>
       <DialogContent showCloseButton={false} className="flex h-dvh max-w-none flex-col gap-0 overflow-y-auto rounded-none bg-background px-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(1.75rem,env(safe-area-inset-bottom))] text-center ring-0 sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:max-w-md sm:rounded-3xl">
         <DialogClose aria-label="Fechar" className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-ring"><X className="size-7" strokeWidth={2.4} aria-hidden="true" /></DialogClose>
-        <Faiscas className="mx-auto mt-3 h-12 shrink-0" />
+        <Faiscas className="mx-auto mt-3 h-12 shrink-0 baixa:mt-0 baixa:h-8" />
         <DialogTitle className="mt-3 font-display text-primary">
-          <span className="block text-[clamp(5rem,34vw,8.5rem)]/[0.9] font-black tracking-tighter tabular-nums">{num(meta)}</span>
+          <span className="block text-[clamp(5rem,34vw,8.5rem)]/[0.9] baixa:text-[6rem]/[0.9] font-black tracking-tighter tabular-nums">{num(meta)}</span>
           <span className="mt-2 block text-[clamp(2.25rem,12vw,2.9rem)]/none font-black tracking-tight">brindes!</span>
         </DialogTitle>
         {foto && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={foto} alt="" className="foto-impressa mx-auto mt-6 h-[clamp(7rem,21dvh,11rem)] w-[86%] rotate-3 object-cover object-[50%_35%] p-2" />
+          <img src={foto} alt="" className="foto-impressa mx-auto mt-6 h-[clamp(7rem,21dvh,11rem)] shrink-0 baixa:mt-4 baixa:h-[14dvh] w-[86%] rotate-3 object-cover object-[50%_35%] p-2" />
         )}
-        <p className="mt-7 font-display text-2xl font-extrabold tracking-tight">Todo mundo pra foto!</p>
+        <p className="mt-7 baixa:mt-5 font-display text-2xl font-extrabold tracking-tight">Todo mundo pra foto!</p>
         <p className="mt-1.5 text-[17px]/6 text-muted-foreground">A festa bateu a meta junta.<br />Quem aparecer ganha 1 brinde.</p>
-        <div className="mt-auto pt-6">
+        <div className="mt-auto pt-6 baixa:pt-3">
           <Link href="/copo?galera=1" onClick={fechar} className={cn(buttonVariants({ size: "action" }), "h-15 w-full text-[17px]")}><Camera className="size-5.5" aria-hidden="true" /> Tirar a foto da galera</Link>
         </div>
       </DialogContent>

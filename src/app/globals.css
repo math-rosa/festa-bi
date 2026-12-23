@@ -93,6 +93,9 @@
   --beer-foam-2: #fff9ed;
 }
 
+/* Telas baixas, como um celular com as barras do navegador abertas: aperta espaços para caber sem rolar. */
+@custom-variant baixa (@media (max-height: 700px));
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

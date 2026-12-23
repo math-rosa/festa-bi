@@ -27,8 +27,8 @@ test("convite, primeiro brinde no celular e acesso salvo neste aparelho", async 
   await page.getByRole("combobox", { name: "Área ou time" }).click();
   await page.getByRole("option", { name: "Tecnologia" }).click();
   const aceite = page.getByRole("checkbox", { name: aceiteCadastro });
-  await expect(aceite).toHaveAccessibleDescription(/uso das minhas fotos no especial da festa nos grupos da empresa/);
-  await expect(aceite).toHaveAccessibleDescription(/Se eu beber, vai ser com moderação\. O ranking é só uma brincadeira\./);
+  await expect(aceite).toHaveAccessibleDescription(/usar minhas fotos no especial da festa, nos grupos da empresa/);
+  await expect(aceite).toHaveAccessibleDescription(/Se eu beber, vai ser com moderação\. O ranking é brincadeira\./);
   const entrar = page.getByRole("button", { name: "Entrar", exact: true });
   await expect(entrar).toBeDisabled();
   await aceite.click();
@@ -1173,7 +1173,7 @@ test("navegação e ações de captura no celular", async ({ browser, baseURL },
   try {
     const page = await contexto.newPage();
     await page.goto(convite);
-    const procurarCreditos = () => page.getByText(/Desenvolvido com <3 por/);
+    const procurarCreditos = () => page.getByText(/Feito com <3 por/);
     await expect(procurarCreditos()).toContainText("M. Rosa e Lulu");
     await expect(page.getByRole("link", { name: "M. Rosa", exact: true })).toHaveAttribute("href", "https://github.com/math-rosa");
     await expect(page.getByRole("link", { name: "Lulu", exact: true })).toHaveAttribute("href", "https://github.com/LuizFAAlthoff");

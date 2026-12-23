@@ -159,11 +159,18 @@ function CadastroConteudo() {
     setValidar(false);
   }
 
+  const formulario = token !== undefined && !(token && !verificado) && !semConvite && (!encerrada || recuperando);
+
   return (
     <>
-    <main inert={cameraAberta} className="mx-auto flex w-full max-w-[480px] flex-1 flex-col px-4 pt-4 pb-6 sm:px-6 sm:pt-10">
-      <header className="flex items-center gap-2">
+    <main inert={cameraAberta} className="mx-auto flex w-full max-w-[480px] flex-1 flex-col px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-10">
+      <header className="flex items-center justify-between gap-2">
         <Marca />
+        {formulario && (
+          <Button type="button" variant="ghost" size="touch" className="-mr-2 px-2" disabled={enviando} onClick={alternarRecuperacao}>
+            {recuperando ? "Voltar" : "Recuperar cadastro"}
+          </Button>
+        )}
       </header>
 
       <div className="mt-2">
@@ -171,7 +178,7 @@ function CadastroConteudo() {
         {recuperando ? (
           <p className="mt-1 text-sm text-muted-foreground">Use o mesmo nome e time e informe o código enviado pela organização.</p>
         ) : !encerrada && (
-          <p className="mt-1 text-sm text-muted-foreground [@media(max-height:640px)]:hidden">
+          <p className="mt-1 text-sm text-muted-foreground baixa:hidden">
             Brinde com a galera, poste suas fotos e acompanhe o ranking ao vivo.
           </p>
         )}
@@ -193,7 +200,7 @@ function CadastroConteudo() {
           <Button type="button" variant="outline" size="touch" onClick={alternarRecuperacao}>Recuperar cadastro</Button>
         </div>
       ) : (
-        <form onSubmit={enviar} noValidate className="mt-3 space-y-2.5" aria-busy={enviando}>
+        <form onSubmit={enviar} noValidate className="mt-3 space-y-2.5 baixa:mt-2" aria-busy={enviando}>
           {cadastroInvalido && !recuperando && (
             <Alert className="rounded-lg p-3">
               <CircleAlert />
@@ -208,6 +215,7 @@ function CadastroConteudo() {
                 <FieldLabel htmlFor="nome">Seu nome</FieldLabel>
                 {erroNome && <FieldError id="nome-erro" className="text-right text-xs text-error">Informe pelo menos 2 caracteres.</FieldError>}
               </div>
+              <div className="flex gap-2">
               <Input
                 id="nome"
                 value={nome}
@@ -218,8 +226,23 @@ function CadastroConteudo() {
                 aria-invalid={erroNome || undefined}
                 aria-describedby={erroNome ? "nome-erro" : undefined}
                 placeholder="Nome ou apelido"
-                className="h-11 bg-card px-3 text-base md:text-base"
+                className="h-11 min-w-0 flex-1 bg-card px-3 text-base md:text-base"
               />
+              {!recuperando && (
+                <button
+                  type="button"
+                  onClick={() => setCameraAberta(true)}
+                  aria-label={fotoPerfil ? "Trocar foto de perfil" : "Adicionar foto de perfil (opcional)"}
+                  className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border border-input bg-card text-primary outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  {fotoPerfil ? (
+                    // Prévia local (blob:), o next/image não se aplica.
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={fotoPerfil.previa} alt="" className="size-full object-cover" />
+                  ) : <Camera className="size-5" aria-hidden="true" />}
+                </button>
+              )}
+              </div>
             </Field>
 
             <Field data-invalid={erroArea} className="gap-1.5">
@@ -244,10 +267,10 @@ function CadastroConteudo() {
                 <Checkbox id="aceite" checked={aceito} onCheckedChange={setAceito} className="size-5 shrink-0 rounded-sm" aria-labelledby="aceite-titulo" aria-describedby="aceite-aviso" />
                 <span id="aceite-titulo">Aceito os combinados da festa</span>
               </label>
-              <div id="aceite-aviso" className="mt-1.5 space-y-1 text-sm leading-snug text-muted-foreground">
-                <p>Autorizo a exibição do meu nome e das minhas selfies no app e o uso das minhas fotos no especial da festa nos grupos da empresa.</p>
-                <p>Se eu beber, vai ser com moderação. O ranking é só uma brincadeira.</p>
-                <p>Depois da festa, os registros serão apagados do app.</p>
+              <div id="aceite-aviso" className="mt-1.5 space-y-1 text-[13px]/[1.35] text-muted-foreground">
+                <p>Autorizo mostrar meu nome e minhas selfies no app e usar minhas fotos no especial da festa, nos grupos da empresa.</p>
+                <p>Se eu beber, vai ser com moderação. O ranking é brincadeira.</p>
+                <p>Depois da festa, os registros são apagados do app.</p>
               </div>
             </div>
           )}
@@ -260,43 +283,20 @@ function CadastroConteudo() {
             </>}
           </Button>
 
-          {!recuperando && (
-            <div className="flex flex-wrap items-center gap-x-2">
-              <button
-                type="button"
-                onClick={() => setCameraAberta(true)}
-                className="flex min-h-11 w-fit items-center gap-2 rounded-lg pr-2 text-left text-sm font-semibold text-primary outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <span className="grid size-8 shrink-0 place-items-center overflow-hidden rounded-full bg-card">
-                  {fotoPerfil ? (
-                    // Prévia local (blob:), o next/image não se aplica.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={fotoPerfil.previa} alt="" className="size-full object-cover" />
-                  ) : (
-                    <Camera className="size-4" aria-hidden="true" />
-                  )}
-                </span>
-                {fotoPerfil ? "Trocar foto de perfil" : <>Adicionar foto de perfil <span className="font-normal text-muted-foreground">(opcional)</span></>}
-              </button>
-              {fotoPerfil && (
-                <Button type="button" size="touch" variant="ghost" className="px-2" onClick={() => {
-                  URL.revokeObjectURL(fotoPerfil.previa);
-                  setFotoPerfil(null);
-                }}>
-                  Remover foto
-                </Button>
-              )}
-            </div>
+          {fotoPerfil && !recuperando && (
+            <Button type="button" size="touch" variant="ghost" className="px-2" onClick={() => {
+              URL.revokeObjectURL(fotoPerfil.previa);
+              setFotoPerfil(null);
+            }}>
+              Remover foto
+            </Button>
           )}
-          <Button type="button" variant="ghost" size="touch" disabled={enviando} onClick={alternarRecuperacao}>
-            {recuperando ? "Voltar" : "Recuperar cadastro"}
-          </Button>
         </form>
       )}
 
-      <footer className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">
+      <footer className="mt-auto flex flex-wrap items-center justify-between gap-x-3 pt-1 text-muted-foreground baixa:pt-0">
         <Creditos />
-        <Link href="/admin" className="inline-flex min-h-11 items-center underline underline-offset-4">Acesso da organização</Link>
+        <Link href="/admin" aria-label="Acesso da organização" className="inline-flex min-h-11 items-center text-xs underline underline-offset-4">Organização</Link>
       </footer>
     </main>
     {cameraAberta && (

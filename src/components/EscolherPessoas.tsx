@@ -47,10 +47,10 @@ export function EscolherPessoas({ euId, marcados, aoMudar, aoCarregar, disabled 
   const selecionadas = (pessoas ?? []).filter((p) => marcados.includes(p.id));
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="-m-1 flex gap-2 overflow-x-auto p-1 [scrollbar-width:none]">
       {selecionadas.map((p) => (
         <button key={p.id} type="button" disabled={disabled} onClick={() => alternar(p.id)} aria-label={`Desmarcar ${p.nome}`}
-          className="inline-flex h-13 max-w-full items-center gap-2 rounded-full bg-cerveja pr-4 pl-1.5 text-[15px] font-semibold text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60">
+          className="order-1 inline-flex h-13 max-w-56 shrink-0 items-center gap-2 rounded-full bg-cerveja pr-4 pl-1.5 text-[15px] font-semibold text-tinta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60">
           <AvatarPessoa foto={p.foto} nome={p.nome} className="size-10" classNameIniciais="bg-tinta text-xs text-cerveja" />
           <span className="truncate">{p.nome}</span>
           <Check className="size-4.5 shrink-0" strokeWidth={3} aria-hidden="true" />
@@ -58,7 +58,7 @@ export function EscolherPessoas({ euId, marcados, aoMudar, aoCarregar, disabled 
       ))}
       <Dialog onOpenChange={(aberto) => { if (!aberto) setBusca(""); }}>
         <DialogTrigger disabled={disabled} aria-label={selecionadas.length === 0 ? "Marcar alguém" : "Marcar mais alguém"}
-          className="inline-flex h-13 min-w-13 items-center justify-center gap-2 rounded-full border-2 border-input text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60">
+          className="inline-flex h-13 min-w-13 shrink-0 items-center justify-center gap-2 rounded-full border-2 border-input text-[15px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60">
           {selecionadas.length === 0 && <span className="pl-4">Marcar alguém</span>}
           <Plus className={selecionadas.length === 0 ? "mr-4 size-5" : "size-6"} aria-hidden="true" />
         </DialogTrigger>

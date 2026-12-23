@@ -9,6 +9,7 @@ Especificação mobile-first do app de festas. A jornada começa pelo link envia
 - **Avisar antes.** O medidor mostra o ritmo na escolha e na confirmação, para a pausa da água nunca ser surpresa.
 - **Carona na hora certa.** “Voltar pra casa” só aparece na última hora, depois da festa e no segundo aviso de água seguido.
 - **Só pontua quem confirma.** Ninguém ganha brinde por marcação de outra pessoa sem confirmar no próprio celular.
+- **Uma tela, sem rolar.** Início, cadastro, Brindar e prêmios cabem inteiros no celular, mesmo com as barras do navegador abertas. A foto ocupa a altura que sobra e, até 700 px de altura, a variante `baixa:` aperta os espaços. Só rolam as telas de lista: painel, feed, timeline, perfil e organização.
 
 ## Direção visual (tema `festa`)
 
@@ -49,12 +50,12 @@ Raios de 16 px em cartões e 28 px nas opções de bebida. Botões em pílula, c
 | Rota | Ordem e comportamento no celular |
 | --- | --- |
 | `/` | Marca, nome, time (lista fechada), combinados da festa, Entrar e foto de perfil opcional. |
-| `/inicio` | Última foto com a legenda na etiqueta, fileira “Do primeiro brinde ao último”, um aviso por vez, sua posição e quanto falta para a meta. Sem fotos, “Bora brindar?”. Na meta batida, tela cheia uma vez por aparelho. |
+| `/inicio` | Última foto com a legenda na etiqueta, um aviso por vez, sua posição e quanto falta para a meta. No desktop, também a fileira “Do primeiro brinde ao último”, que no celular fica só na Timeline. Sem fotos, “Bora brindar?”. Na meta batida, tela cheia uma vez por aparelho. |
 | `/copo` | Escolha de drink ou água, medidor de ritmo e selfie. Depois, quem brindou junto, missão (se houver), legenda e Brindar. Na pausa, tela “Agora vai uma água!” com os horários dos últimos drinks. Confirmação com foto, total, posição e ritmo. |
 | `/dashboard` | Ranking de brindes, meta, gráfico, times e perguntas. O desktop inclui o modo telão, que alterna painel, foto de capa e fotos do feed. |
 | `/feed` | Recado no topo, fotos e registros, com quem brindou junto, reações e comentários. |
 | `/linha-do-tempo` | Fotos por pessoa ou time e apresentação em ordem de horário. |
-| `/premios` | Os quatro prêmios e o álbum. Durante a festa, avisa que é parcial. |
+| `/premios` | Os quatro prêmios. No desktop, também o botão do álbum, que no celular é a aba Timeline. Durante a festa, avisa que é parcial. |
 | `/perfil` | Brindes, águas, posição, medalhas, resumo em imagem e minhas fotos. |
 | `/admin` | Encerramento, missão, times, meta e horário, drinks registrados, perfis e moderação. |
 
@@ -69,7 +70,7 @@ Raios de 16 px em cartões e 28 px nas opções de bebida. Botões em pílula, c
 
 ## Critérios para revisar a implementação
 
-- Confira 320 × 568, 390 × 844 e desktop, com nomes longos e zoom de 200%. A ação principal do Brindar fica visível sem rolar em 320 × 568.
+- Confira 320 × 568, 375 × 553, 390 × 664, 390 × 844 e desktop, com nomes longos e zoom de 200%. Início, cadastro, Brindar e prêmios não rolam em nenhum desses tamanhos.
 - Em Safari no iPhone e Chrome no Android, faça o percurso link → cadastro → brinde → feed → perfil, com a câmera real, e abra “Voltar pra casa”.
 - Confira festa vazia, convite, missão, pausa da água, meta batida, última hora e festa encerrada.
 - Revise o telão em 1366 × 768 e 1920 × 1080.

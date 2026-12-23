@@ -236,3 +236,45 @@ test("voltar pra casa só aparece na última hora e os prêmios fecham a festa",
   await expect(page.getByText("5 brindes, do primeiro ao último.")).toBeVisible();
   await expect(page.getByText(/quem bebeu mais/i)).toHaveCount(0);
 });
+
+test("telas de tarefa cabem no celular sem rolar", async ({ page, request, baseURL }) => {
+  const semRolar = async (tela: string) => {
+    for (const [width, height] of [[320, 568], [375, 553], [360, 640], [390, 664], [390, 844]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight), { message: `${tela} em ${width}x${height}` }).toBeLessThanOrEqual(0);
+    }
+  };
+  await page.goto(convite);
+  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeVisible();
+  await semRolar("cadastro");
+  await page.goto("/inicio");
+  await expect(page.getByText("Bora brindar?")).toBeVisible();
+  await semRolar("Início vazio");
+
+  const [ana, bia] = [await cadastrar(request, "Ana Tela"), await cadastrar(request, "Maria Fernanda", "Tecnologia")];
+  await gravar(request, [50, 30, 10].map((ha) => ({ quem: ana, tipo: "drink" as const, ha })));
+  expect((await publicar(request, bia, "agua", {}, [ana.id])).ok()).toBeTruthy();
+  expect((await publicar(request, await cadastrar(request, "Caio Foto"), "foto")).ok()).toBeTruthy();
+  await entrar(page, ana, baseURL);
+  await page.goto("/inicio");
+  await expect(page.getByText("Brindou com Maria Fernanda?")).toBeVisible();
+  await expect(page.getByAltText("Foto mais recente, de Caio Foto")).toBeVisible();
+  await semRolar("Início com convite");
+  await page.goto("/copo");
+  await expect(page.getByRole("heading", { name: /Agora vai\s*uma água!/ })).toBeVisible();
+  await semRolar("pausa da água");
+  await page.getByRole("button", { name: "Escolher outra coisa" }).click();
+  await expect(page.getByRole("heading", { name: /O que vai\s*no copo\?/ })).toBeVisible();
+  await semRolar("escolha");
+  await page.getByRole("button", { name: "Registrar sem foto" }).click();
+  await expect(page.getByRole("heading", { name: "Quem brindou junto?" })).toBeVisible();
+  await semRolar("detalhes");
+  await page.getByRole("button", { name: "Brindar", exact: true }).click();
+  await expect(page.getByText("Brinde feito!")).toBeVisible();
+  await semRolar("brinde feito");
+
+  await acao(request, { acao: "ajustes", metaBrindes: 100, inicioContagem: minutosAtras(300), fimContagem: minutosAtras(-40) });
+  await page.goto("/premios");
+  await expect(page.getByRole("link", { name: /Voltar pra casa/ })).toBeVisible();
+  await semRolar("prêmios com carona");
+});

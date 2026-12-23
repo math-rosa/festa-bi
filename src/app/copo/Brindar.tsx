@@ -284,7 +284,7 @@ function Registro({ tipoInicial, galeraInicial }: Abertura) {
       ) : feito ? (
         <Tela className="text-center">
           <BrindeFeito feito={feito} cabecalho={cabecalho} />
-          <div className="mt-auto grid gap-1.5 pt-6">
+          <div className="mt-auto grid gap-1.5 pt-6 baixa:gap-0.5 baixa:pt-3">
             <Link href="/inicio" className={cn(buttonVariants({ size: "action" }), acaoGrande)}><Check className="size-5.5" aria-hidden="true" /> Voltar pra festa</Link>
             {ehDrink(feito.tipo) && feito.placar.ritmo.drinks > 1 ? (
               <Button type="button" variant="ghost" className={acaoLeve} onClick={() => recomecar("agua")}><Droplet aria-hidden="true" /> Brindar com água</Button>
@@ -298,23 +298,23 @@ function Registro({ tipoInicial, galeraInicial }: Abertura) {
           <button type="button" aria-label="Escolher outra coisa" onClick={() => escolherTipo("agua")} className="-ml-2.5 grid size-11 place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-ring">
             <X className="size-7" strokeWidth={2.4} aria-hidden="true" />
           </button>
-          <Faiscas className="mx-auto mt-3 h-12 shrink-0" />
-          <CopoDagua className="mx-auto mt-3 h-[clamp(7rem,24dvh,13rem)] shrink-0" />
-          <h1 ref={cabecalho} tabIndex={-1} className={cn(titulo, "mt-6 text-primary outline-none")}>Agora vai<br />uma água!</h1>
-          <p className="mt-4 text-[17px]/6">Foram {eu.ritmo.drinks} drinks em menos de 1 hora.<br />O próximo só pontua depois da água.</p>
-          <ol aria-label="Seus drinks na última hora" className="mt-5 flex justify-center gap-4 text-[13px] font-semibold tabular-nums">
+          <Faiscas className="mx-auto mt-3 h-12 shrink-0 baixa:hidden" />
+          <div className="relative mt-3 max-h-52 min-h-14 flex-1 baixa:-mt-7"><CopoDagua className="absolute inset-0 size-full" /></div>
+          <h1 ref={cabecalho} tabIndex={-1} className={cn(titulo, "mt-6 text-primary outline-none baixa:mt-3 baixa:text-[32px]/none")}>Agora vai<br />uma água!</h1>
+          <p className="mt-4 text-[17px]/6 baixa:mt-2.5 baixa:text-[15px]/5">Foram {eu.ritmo.drinks} drinks em menos de 1 hora.<br />O próximo só pontua depois da água.</p>
+          <ol aria-label="Seus drinks na última hora" className="mt-5 flex justify-center gap-4 baixa:mt-3 text-[13px] font-semibold tabular-nums">
             {eu.ritmo.horarios.map((instante) => (
               <li key={instante}>
-                <span className="mb-1.5 grid size-15 place-items-center rounded-full bg-card"><Martini className="size-8 text-cerveja" aria-hidden="true" /></span>
+                <span className="mb-1.5 grid size-15 baixa:mb-1 baixa:size-10 place-items-center rounded-full bg-card"><Martini className="size-8 text-cerveja baixa:size-5" aria-hidden="true" /></span>
                 {hora(instante)}
               </li>
             ))}
             <li>
-              <span className="mb-1.5 grid size-15 place-items-center rounded-full border-3 border-dashed border-agua text-agua"><Droplet className="size-6 fill-current" aria-hidden="true" /></span>
+              <span className="mb-1.5 grid size-15 baixa:mb-1 baixa:size-10 place-items-center rounded-full border-3 border-dashed border-agua text-agua"><Droplet className="size-6 fill-current" aria-hidden="true" /></span>
               Agora
             </li>
           </ol>
-          <div className="mt-auto grid gap-1.5 pt-6">
+          <div className="mt-auto grid gap-1.5 pt-6 baixa:gap-0.5 baixa:pt-3">
             {/* Segundo aviso seguido: a pessoa já registrou um drink sem pontuar e voltou. */}
             {eu.ritmo.ignorados > 0 && <VoltarPraCasa nota="Que tal encerrar a noite? Bebeu, não dirija." className="mb-2 text-left" />}
             <Button type="button" size="action" className={acaoGrande} onClick={() => { escolherTipo("agua"); if (!foto) abrir(camera, "agua"); }}>
@@ -334,8 +334,8 @@ function Registro({ tipoInicial, galeraInicial }: Abertura) {
             </>
           ) : (
             <>
-              <h1 ref={cabecalho} tabIndex={-1} className={cn(titulo, "mt-5 outline-none [@media(max-height:640px)]:mt-2 [@media(max-height:640px)]:text-[28px]")}>O que vai<br className="[@media(max-height:640px)]:hidden" /> no copo?</h1>
-              <fieldset disabled={ocupado} className="mt-6 [@media(max-height:640px)]:mt-4">
+              <h1 ref={cabecalho} tabIndex={-1} className={cn(titulo, "mt-5 outline-none baixa:mt-2 baixa:text-[28px]")}>O que vai<br className="baixa:hidden" /> no copo?</h1>
+              <fieldset disabled={ocupado} className="mt-6 baixa:mt-4">
                 <legend className="sr-only">O que vai no copo?</legend>
                 <div className={cn("grid gap-3", BEBIDAS.length > 2 ? "grid-cols-3" : "grid-cols-2")}>
                   {BEBIDAS.map((opcao) => {
@@ -343,7 +343,7 @@ function Registro({ tipoInicial, galeraInicial }: Abertura) {
                     return (
                       <label key={opcao}>
                         <input type="radio" name="tipo-registro" checked={tipo === opcao} onChange={() => escolherTipo(opcao)} className="peer sr-only" />
-                        <span className="tile-brinde flex h-[clamp(7rem,26dvh,13.5rem)] cursor-pointer [@media(max-height:640px)]:h-28 [@media(max-height:640px)]:gap-2 flex-col items-center justify-center gap-3 rounded-[28px] border-2 border-input bg-card font-display text-[clamp(1.25rem,7vw,1.75rem)]/none font-extrabold tracking-tight peer-checked:border-cerveja peer-checked:bg-cerveja peer-checked:text-tinta peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ring">
+                        <span className="tile-brinde flex h-[clamp(7rem,26dvh,13.5rem)] cursor-pointer baixa:h-[clamp(5.5rem,17dvh,8rem)] baixa:gap-2 flex-col items-center justify-center gap-3 rounded-[28px] border-2 border-input bg-card font-display text-[clamp(1.25rem,7vw,1.75rem)]/none font-extrabold tracking-tight peer-checked:border-cerveja peer-checked:bg-cerveja peer-checked:text-tinta peer-focus-visible:outline-3 peer-focus-visible:outline-offset-3 peer-focus-visible:outline-ring">
                           <Icone className="h-1/2 max-w-[70%] flex-none" />
                           {TIPOS_REGISTRO[opcao]}
                         </span>
@@ -352,13 +352,13 @@ function Registro({ tipoInicial, galeraInicial }: Abertura) {
                   })}
                 </div>
               </fieldset>
-              <p className="mt-3.5 mb-5 text-center text-[15px] text-muted-foreground [@media(max-height:640px)]:my-2">
+              <p className="mt-3.5 mb-5 text-center text-[15px] text-muted-foreground baixa:my-2">
                 {BEBIDAS.length > 2 ? "Todos valem" : "Os dois valem"} 1 brinde.
               </p>
               <MedidorRitmo drinks={eu.ritmo.drinks} pausado={pausado} />
             </>
           )}
-          <div className="mt-auto grid gap-1.5 pt-6 [@media(max-height:640px)]:pt-3">
+          <div className="mt-auto grid gap-1.5 pt-6 baixa:pt-3">
             {mostrarErro}
             {foto ? (
               <>
@@ -382,13 +382,14 @@ function Registro({ tipoInicial, galeraInicial }: Abertura) {
         </Tela>
       ) : (
         <>
-          <div className="relative">
+          {/* A foto usa a altura que sobrar: os campos e o botão ficam sempre na tela. */}
+          <div className="relative min-h-28 flex-1">
             {foto ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={foto.url} width={foto.largura} height={foto.altura} alt="Prévia da sua foto" className="h-[clamp(12rem,42dvh,24rem)] w-full object-cover object-[50%_35%]" />
+              <img src={foto.url} width={foto.largura} height={foto.altura} alt="Prévia da sua foto" className="absolute inset-0 size-full object-cover object-[50%_35%]" />
             ) : (
-              <div className="grid h-[clamp(9rem,28dvh,15rem)] place-items-center bg-card">
-                {tipo === "agua" ? <CopoDagua className="h-3/5" /> : <IconeRegistroDrink className="h-3/5" />}
+              <div className="absolute inset-0 grid place-items-center bg-card">
+                {tipo === "agua" ? <CopoDagua className="h-[min(60%,11rem)]" /> : <IconeRegistroDrink className="h-[min(60%,11rem)]" />}
               </div>
             )}
             <button type="button" aria-label="Voltar" disabled={ocupado} onClick={() => { setErro(""); if (tipo === "foto" && !galera) escolherTipo("chopp"); setEtapa("escolher"); }}
@@ -400,33 +401,33 @@ function Registro({ tipoInicial, galeraInicial }: Abertura) {
               <Camera aria-hidden="true" /> {foto ? "Tirar outra" : "Adicionar foto"}
             </Button>
           </div>
-          <Tela>
-            <h1 ref={cabecalho} tabIndex={-1} className="font-display text-[30px]/none font-black tracking-tight outline-none">
+          <Tela className="flex-none pt-4">
+            <h1 ref={cabecalho} tabIndex={-1} className="font-display baixa:text-2xl/none text-[30px]/none font-black tracking-tight outline-none">
               {tipo === "foto" && !galera ? "Foto pro álbum" : galera ? "Quem apareceu?" : "Quem brindou junto?"}
             </h1>
             {tipo === "foto" && !galera ? (
               <p className="mt-1.5 text-[15px]/[1.4] text-muted-foreground">Vai para o feed e para a linha do tempo. Só foto não vale brinde.</p>
             ) : (
               <>
-                <p className="mt-1.5 mb-4 text-[15px]/[1.4] text-muted-foreground">Cada pessoa marcada ganha 1 brinde quando confirma no próprio celular.</p>
+                <p className="mt-1.5 mb-3 text-[15px]/[1.4] baixa:text-[13px]/[1.35] text-muted-foreground">Cada um confirma no próprio celular e ganha 1 brinde.</p>
                 <EscolherPessoas euId={eu.participante.id} marcados={marcados} disabled={ocupado} aoCarregar={setPessoas}
                   aoMudar={(ids) => { setMarcados(ids); void rascunho.atualizar({ marcados: ids }); }} />
               </>
             )}
             {missao && (
-              <label className="mt-5 flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-2 border-input bg-card px-4 py-2.5 has-checked:border-cerveja">
+              <label className="mt-3 flex min-h-14 cursor-pointer baixa:py-1.5 items-center gap-3 rounded-2xl border-2 border-input bg-card px-4 py-2.5 has-checked:border-cerveja">
                 <Zap className="size-6 shrink-0 fill-destaque text-destaque" aria-hidden="true" />
                 <span className="min-w-0 flex-1 text-[15px]/5"><span className="block font-semibold wrap-anywhere">{missao.texto}</span>Cumpri a missão: vale 2</span>
                 <input type="checkbox" className="size-6 shrink-0 accent-primary" checked={naMissao} disabled={ocupado} onChange={(e) => setNaMissao(e.target.checked)} />
               </label>
             )}
-            <Label htmlFor="legenda" className="mt-5 mb-2 text-[15px] font-medium">Legenda (opcional)</Label>
-            <Input id="legenda" value={legenda} maxLength={140} disabled={ocupado} placeholder="Ex.: Saúde, time!"
+            <Label htmlFor="legenda" className="sr-only">Legenda (opcional)</Label>
+            <Input id="legenda" value={legenda} maxLength={140} disabled={ocupado} placeholder="Legenda (opcional)"
               onChange={(e) => { setLegenda(e.target.value); void rascunho.atualizar({ texto: e.target.value }); }}
-              className="h-13.5 rounded-2xl border-2 bg-card px-4 text-[17px] md:text-[17px]" />
+              className="mt-3 h-13.5 baixa:h-12 rounded-2xl border-2 bg-card px-4 text-[17px] md:text-[17px]" />
             {pausado && ehDrink(tipo) && <p role="status" className="mt-4 text-[15px]/5 text-muted-foreground">Este drink entra no seu histórico sem pontuar. Uma água libera os pontos de novo.</p>}
             {rascunho.falha && <p role="alert" className="mt-4 text-sm text-destructive">{rascunho.falha}</p>}
-            <div className="mt-auto grid gap-2 pt-6">
+            <div className="mt-auto grid gap-2 pt-3">
               {mostrarErro}
               {foto && !rascunho.falha && !ocupado && <p className="text-center text-[13px] text-muted-foreground">Rascunho salvo neste aparelho.</p>}
               <Button type="button" size="action" className={acaoGrande} disabled={ocupado || espera > 0 || (tipo === "chopp" && !foto)} onClick={() => void brindar()}>
@@ -466,14 +467,14 @@ function BrindeFeito({ feito, cabecalho }: { feito: Feito; cabecalho: React.RefO
   const { total, posicao, motivo, bonus, ritmo } = placar;
   const frase = galera ? "Galera reunida!" : tipo === "foto" ? "Foto no álbum!" : motivo === "pausa" ? "Drink anotado" : motivo === "intervalo" ? "Água anotada!" : "Brinde feito!";
   return (
-    <div role="status" className="brinde-entra pt-5">
-      <Faiscas className="mx-auto h-11" />
+    <div role="status" className="brinde-entra pt-5 baixa:pt-0">
+      <Faiscas className="mx-auto h-11 baixa:h-8" />
       {foto ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={foto} alt="Sua foto publicada" className="foto-impressa mx-auto mt-3 h-[clamp(9rem,24dvh,13rem)] w-[86%] -rotate-3 object-cover object-[50%_35%] p-2.5" />
-      ) : tipo === "agua" ? <CopoDagua className="mx-auto mt-3 h-36" /> : <IconeRegistroDrink className="mx-auto mt-3 size-36" />}
-      <h1 ref={cabecalho} tabIndex={-1} className="mt-6 font-display text-[clamp(2.25rem,12vw,3rem)]/none font-black tracking-tight text-primary outline-none">{frase}</h1>
-      <p className="mt-3 text-[17px]/6 font-semibold">
+        <img src={foto} alt="Sua foto publicada" className="foto-impressa mx-auto mt-3 h-[clamp(5.5rem,calc(40dvh-8.5rem),13rem)] w-[86%] -rotate-3 object-cover object-[50%_35%] p-2.5" />
+      ) : tipo === "agua" ? <CopoDagua className="mx-auto mt-3 h-36 baixa:h-24" /> : <IconeRegistroDrink className="mx-auto mt-3 size-36 baixa:size-24" />}
+      <h1 ref={cabecalho} tabIndex={-1} className="mt-6 baixa:mt-4 font-display text-[clamp(2.25rem,12vw,3rem)]/none font-black tracking-tight text-primary outline-none">{frase}</h1>
+      <p className="mt-3 text-[17px]/6 font-semibold baixa:mt-1.5">
         Você tem {num(total)} {total === 1 ? "brinde" : "brindes"}{posicao && ` e está em ${posicao}º`}.
       </p>
       <div className="text-[17px]/6 text-pretty text-muted-foreground">
@@ -483,7 +484,7 @@ function BrindeFeito({ feito, cabecalho }: { feito: Feito; cabecalho: React.RefO
         {missao && !bonus && <p>A missão não somou ponto extra desta vez.</p>}
         {nomes.length > 0 && <p>{listarNomes(nomes)} já {nomes.length === 1 ? "pode" : "podem"} confirmar.</p>}
       </div>
-      {ehDrink(tipo) && <MedidorRitmo drinks={ritmo.drinks} pausado={ritmo.pausado} className="mt-6 text-left" />}
+      {ehDrink(tipo) && <MedidorRitmo drinks={ritmo.drinks} pausado={ritmo.pausado} className="mt-6 text-left baixa:mt-3" />}
     </div>
   );
 }
